@@ -227,10 +227,12 @@ export function HomeScreen() {
           <Text style={styles.statusText}>
             {loadedCount}/{sets.length} PDFs loaded
           </Text>
-          {loadedCount > 0 && (
+          {loadedCount > 0 ? (
             <TouchableOpacity onPress={() => openViewer(0)}>
               <Text style={styles.viewAllLink}>View first →</Text>
             </TouchableOpacity>
+          ) : (
+            <Text style={styles.statusHint}>Next: Load ZIP</Text>
           )}
         </View>
       )}
@@ -282,13 +284,36 @@ export function HomeScreen() {
               No schedule data yet.{'\n'}Try syncing the WCIF.
             </Text>
           ) : (
-            <Text style={styles.emptyText}>
-              Search for a WCA competition to get started.
-            </Text>
+            <HowItWorks />
           )}
         </View>
       )}
 
+    </View>
+  );
+}
+
+const STEPS = [
+  { title: 'Search for the competition', detail: 'By name or city. The schedule comes from the WCA website.' },
+  { title: 'Load the scrambles ZIP', detail: 'The TNoodle ZIP from your Delegate. It stays on this device.' },
+  { title: 'Open a set and enter its password', detail: 'Sets are listed in schedule order. Passwords are never saved.' },
+];
+
+function HowItWorks() {
+  return (
+    <View style={styles.howCard}>
+      <Text style={styles.howTitle}>How it works</Text>
+      {STEPS.map((step, i) => (
+        <View key={step.title} style={styles.howStep}>
+          <View style={styles.howNumber}>
+            <Text style={styles.howNumberText}>{i + 1}</Text>
+          </View>
+          <View style={styles.howBody}>
+            <Text style={styles.howStepTitle}>{step.title}</Text>
+            <Text style={styles.howStepDetail}>{step.detail}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -373,4 +398,29 @@ const styles = StyleSheet.create({
   noFile: { fontSize: 12, color: '#bbb' },
   emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyText: { fontSize: 15, color: '#999', textAlign: 'center', lineHeight: 22 },
+  statusHint: { fontSize: 13, color: '#3949ab' },
+  howCard: {
+    alignSelf: 'stretch',
+    maxWidth: 480,
+    width: '100%',
+    marginHorizontal: 'auto',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    gap: 16,
+  },
+  howTitle: { fontSize: 17, fontWeight: '700', color: '#1a237e' },
+  howStep: { flexDirection: 'row', gap: 12 },
+  howNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#003087',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  howNumberText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  howBody: { flex: 1, gap: 2 },
+  howStepTitle: { fontSize: 15, fontWeight: '600', color: '#1a1a1a' },
+  howStepDetail: { fontSize: 13, color: '#666', lineHeight: 18 },
 });

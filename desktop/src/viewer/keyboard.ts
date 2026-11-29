@@ -7,6 +7,7 @@ export type ViewerAction =
   | "toggle-fullscreen"
   | "focus-pane-1"
   | "focus-pane-2"
+  | "toggle-sidebar"
   | "escape";
 
 export interface KeyPress {
@@ -32,6 +33,7 @@ export function actionForKey(press: KeyPress): ViewerAction | null {
   if (primary && press.key === "0") return "zoom-reset";
   if (primary && press.key === "1") return "focus-pane-1";
   if (primary && press.key === "2") return "focus-pane-2";
+  if (primary && press.key.toLowerCase() === "b") return "toggle-sidebar";
   if (press.inTextField || primary || press.altKey) return null;
   if (press.key === "ArrowRight") return "next-set";
   if (press.key === "ArrowLeft") return "prev-set";

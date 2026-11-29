@@ -19,11 +19,13 @@ interface Props {
   onZoomBy(pane: number, factor: number): void;
   fullscreen: boolean;
   onToggleFullscreen(): void;
+  sidebarHidden: boolean;
+  onToggleSidebar(): void;
   onLockAll(): void;
 }
 
 export function Viewer(props: Props): React.JSX.Element {
-  const { sets, layout, fullscreen, onSplit, onToggleFullscreen, onLockAll } = props;
+  const { sets, layout, fullscreen, onSplit, onToggleFullscreen, onLockAll, sidebarHidden, onToggleSidebar } = props;
   const isSplit = layout.panes.length > 1;
   const onlyPane = isSplit ? undefined : layout.panes[0];
   const [panesElement, setPanesElement] = useState<HTMLDivElement | null>(null);
@@ -33,6 +35,15 @@ export function Viewer(props: Props): React.JSX.Element {
     <main className={`main-pane${fullscreen ? " main-pane-fullscreen" : ""}`}>
       {!fullscreen && (
         <div className="viewer-toolbar">
+          <button
+            type="button"
+            className={`btn btn-quiet${sidebarHidden ? "" : " btn-active"}`}
+            onClick={onToggleSidebar}
+            aria-pressed={!sidebarHidden}
+            title={`${sidebarHidden ? "Show" : "Hide"} the set list (Ctrl/Cmd+B)`}
+          >
+            ☰ Sets
+          </button>
           {onlyPane !== undefined ? (
             <PaneControls {...props} pane={onlyPane} index={0} />
           ) : (

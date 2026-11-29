@@ -15,6 +15,7 @@ import {
   showSet,
   split,
   visibleSetIndexes,
+  wantsSidebarHidden,
   zoomPane,
   type PaneLayout,
 } from "./viewer/panes";
@@ -32,6 +33,9 @@ function Layout(): React.JSX.Element {
   const [layout, setLayout] = useState<PaneLayout>(INITIAL_LAYOUT);
   const [viewer, setViewer] = useState<ViewerState>(EMPTY_VIEWER_STATE);
   const [fullscreen, setFullscreen] = useState(false);
+  // Follows the layout on every change of what is on screen; the toggle overrides it
+  // until the next change.
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
   const zipImport = useZipImport();
 
@@ -46,6 +50,7 @@ function Layout(): React.JSX.Element {
       const now = Date.now();
       setViewer((state) => applyVisibleSets(state, before, after, now));
       setLayout(next);
+      setSidebarHidden(wantsSidebarHidden(next));
     },
     [sets, layout],
   );
@@ -76,6 +81,7 @@ function Layout(): React.JSX.Element {
   const zoomPaneBy = useCallback((pane: number, factor: number) => setLayout((l) => zoomPane(l, pane, factor)), []);
 
   const toggleFullscreen = useCallback(() => setFullscreen((f) => !f), []);
+  const toggleSidebar = useCallback(() => setSidebarHidden((h) => !h), []);
 
   useEffect(() => {
     if (!hasTauriBridge()) return;
@@ -105,15 +111,17 @@ function Layout(): React.JSX.Element {
       if (action === "zoom-reset") setLayout((l) => resetZoom(l, l.focused));
       if (action === "focus-pane-1") focusPaneAt(0);
       if (action === "focus-pane-2") focusPaneAt(1);
+      if (action === "toggle-sidebar") toggleSidebar();
       if (action === "toggle-fullscreen") toggleFullscreen();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [layout, fullscreen, navigatePane, zoomPaneBy, focusPaneAt, toggleFullscreen]);
+  }, [layout, fullscreen, navigatePane, zoomPaneBy, focusPaneAt, toggleSidebar, toggleFullscreen]);
 
   const onPdfsCleared = useCallback(() => {
     setViewer(lockAll());
     setLayout(INITIAL_LAYOUT);
+    setSidebarHidden(false);
   }, []);
 
   // Tauri's own drag-drop handler is off (tauri.conf.json), so the webview gets the
@@ -141,7 +149,7 @@ function Layout(): React.JSX.Element {
       }}
       onDrop={onDrop}
     >
-      {!fullscreen && (
+      {!fullscreen && !sidebarHidden && (
         <Sidebar
           focusedIndex={focusedPane(layout).setIndex}
           visibleIndexes={visibleSetIndexes(layout)}
@@ -168,6 +176,8 @@ function Layout(): React.JSX.Element {
           onZoomBy={zoomPaneBy}
           fullscreen={fullscreen}
           onToggleFullscreen={toggleFullscreen}
+          sidebarHidden={sidebarHidden}
+          onToggleSidebar={toggleSidebar}
           onLockAll={() => setViewer(lockAll())}
         />
       )}

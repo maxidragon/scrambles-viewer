@@ -10,6 +10,7 @@ import {
   showSet,
   split,
   visibleSetIndexes,
+  wantsSidebarHidden,
   zoomPane,
 } from "../src/viewer/panes";
 import { EMPTY_VIEWER_STATE, applyVisibleSets, closeSet, lockStateFor, rememberPassword } from "../src/viewer/viewerState";
@@ -84,5 +85,11 @@ describe("pane layout", () => {
     expect(l.panes.map((p) => p.zoom)).toEqual([1, ZOOM_MAX]);
     l = resetZoom(l, 1);
     expect(l.panes.map((p) => p.zoom)).toEqual([1, 1]);
+  });
+
+  it("hides the sidebar only in split-screen with a set in every pane", () => {
+    expect(wantsSidebarHidden(showSet(INITIAL_LAYOUT, 0))).toBe(false);
+    expect(wantsSidebarHidden(split(showSet(INITIAL_LAYOUT, 0), null))).toBe(false);
+    expect(wantsSidebarHidden(split(showSet(INITIAL_LAYOUT, 0), 1))).toBe(true);
   });
 });

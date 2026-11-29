@@ -70,3 +70,11 @@ export function resetZoom(layout: PaneLayout, index: number): PaneLayout {
 export function visibleSetIndexes(layout: PaneLayout): number[] {
   return layout.panes.flatMap((p) => (p.setIndex === null ? [] : [p.setIndex]));
 }
+
+/**
+ * Whether the sidebar should step aside to give the panes the room (SPEC-006): only in
+ * split-screen with a set in every pane. An empty pane needs the sidebar to pick a set.
+ */
+export function wantsSidebarHidden(layout: PaneLayout): boolean {
+  return layout.panes.length > 1 && layout.panes.every((p) => p.setIndex !== null);
+}

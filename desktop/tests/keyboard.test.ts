@@ -34,4 +34,10 @@ describe("actionForKey", () => {
     expect(actionForKey(press("2", { ctrlKey: true }))).toBe("focus-pane-2");
     expect(actionForKey(press("1"))).toBeNull();
   });
+
+  it("toggles the set list with the primary modifier and B", () => {
+    expect(actionForKey(press("b", { metaKey: true }))).toBe("toggle-sidebar");
+    expect(actionForKey(press("B", { ctrlKey: true }))).toBe("toggle-sidebar");
+    expect(actionForKey(press("b"))).toBeNull();
+  });
 });

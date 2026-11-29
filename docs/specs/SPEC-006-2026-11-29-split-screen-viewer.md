@@ -46,6 +46,11 @@ tablet or laptop has room to show both sets readably side by side.
 - **Window or device gets too small.** On mobile the tablet check fails (e.g. iPad
   Slide Over or Split View narrows the app). Acceptance: the viewer drops back to a single
   pane showing the focused pane's set, and the other set is closed as in Unsplit.
+- **More room (desktop).** Acceptance: once both panes show a set, the sidebar hides so
+  the panes get the full window width. It comes back when a pane is empty (it is where
+  a set is picked) or when the viewer goes back to one pane. A "☰ Sets" button in the
+  viewer toolbar, or Ctrl/Cmd+B, shows or hides it at any time, until the next change
+  of what is on screen.
 - **Keyboard (desktop).** Acceptance: ← / → and the zoom keys act on the focused pane.
   Ctrl/Cmd+1 and Ctrl/Cmd+2 focus the left and right pane.
 - **Fullscreen (desktop).** Acceptance: both panes stay; the overlay shows each pane's
@@ -183,3 +188,5 @@ so any regression in the phone viewer is easy to find.
 |------|--------|
 | 2026-11-29 | Initial draft |
 | 2026-11-29 | Main use case stated: parallel rounds on a tablet. Decision 4 (same set in both panes) settled. Portrait tablet layout settled: stacked (decision 2). Tablet check settled: shorter window side ≥ 600 dp (decision 2). Second pane default settled: the parallel round, else the picker (decision 3). Phone set picker parked. Desktop narrow window: stack panes, same rule as mobile. |
+| 2026-11-29 | Steps 1–2 implemented: shared helpers (`findParallelRoundSetIndex` in `schedule.ts`, `visibleSets.ts`) and desktop split-screen. |
+| 2026-11-29 | Desktop: the sidebar hides while both panes show a set, with a toggle (requested by the owner). |

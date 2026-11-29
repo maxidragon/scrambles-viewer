@@ -11,6 +11,7 @@ const SHARED_MODULES = [
   "utils/pdfMatching.ts",
   "utils/eventNames.ts",
   "utils/setLock.ts",
+  "utils/visibleSets.ts",
 ];
 
 const NATIVE_ONLY = /^(react-native|expo|@react-native|@expo)(\/|$|-)/;

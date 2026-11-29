@@ -7,17 +7,21 @@ import { CompetitionProvider, useCompetition } from "./store/CompetitionContext"
 import { Viewer } from "./viewer/Viewer";
 import { actionForKey } from "./viewer/keyboard";
 import {
-  EMPTY_VIEWER_STATE,
-  closeSet,
-  forgetPassword,
-  lockAll,
-  lockStateFor,
-  openSet,
-  type ViewerState,
-} from "./viewer/viewerState";
+  INITIAL_LAYOUT,
+  closePane,
+  focusPane,
+  focusedPane,
+  resetZoom,
+  showSet,
+  split,
+  visibleSetIndexes,
+  wantsSidebarHidden,
+  zoomPane,
+  type PaneLayout,
+} from "./viewer/panes";
+import { EMPTY_VIEWER_STATE, applyVisibleSets, lockAll, type ViewerState } from "./viewer/viewerState";
+import { findParallelRoundSetIndex } from "@shared/utils/schedule";
 
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 4;
 const ZOOM_STEP = 1.25;
 
 function isTextField(target: EventTarget | null): boolean {
@@ -25,40 +29,59 @@ function isTextField(target: EventTarget | null): boolean {
 }
 
 function Layout(): React.JSX.Element {
-  const { sets } = useCompetition();
-  const [currentIndex, setCurrentIndex] = useState<number | null>(null);
+  const { sets, wcif } = useCompetition();
+  const [layout, setLayout] = useState<PaneLayout>(INITIAL_LAYOUT);
   const [viewer, setViewer] = useState<ViewerState>(EMPTY_VIEWER_STATE);
-  const [zoom, setZoom] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
+  // Follows the layout on every change of what is on screen; the toggle overrides it
+  // until the next change.
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [dragging, setDragging] = useState(false);
   const zipImport = useZipImport();
 
-  // Navigation is where the lock rules apply: leaving a set starts its timer, and the
-  // set being opened is either still unlocked, expired (forget it), or locked.
-  const goTo = useCallback(
-    (index: number) => {
-      const next = sets[index];
-      if (next === undefined) return;
+  // Every change of what is on screen goes through here, so the lock rules apply: a set
+  // that left the last pane showing it starts its timer, and a set that came on screen is
+  // either still unlocked, expired (forget it), or locked (SPEC-004, SPEC-006).
+  const changeLayout = useCallback(
+    (next: PaneLayout) => {
+      const names = (l: PaneLayout) => visibleSetIndexes(l).flatMap((i) => sets[i]?.name ?? []);
+      const before = names(layout);
+      const after = names(next);
       const now = Date.now();
-      setViewer((state) => {
-        let s = state;
-        const previous = currentIndex === null ? undefined : sets[currentIndex];
-        if (previous !== undefined && currentIndex !== index) s = closeSet(s, previous.name, now);
-        const lock = lockStateFor(s, next.name, now);
-        if (lock === "expired") s = forgetPassword(s, next.name);
-        if (lock === "unlocked") s = openSet(s, next.name);
-        return s;
-      });
-      setCurrentIndex(index);
+      setViewer((state) => applyVisibleSets(state, before, after, now));
+      setLayout(next);
+      setSidebarHidden(wantsSidebarHidden(next));
     },
-    [sets, currentIndex],
+    [sets, layout],
   );
 
-  const zoomBy = useCallback((factor: number) => {
-    setZoom((z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z * factor)));
-  }, []);
+  const navigatePane = useCallback(
+    (pane: number, index: number) => {
+      if (sets[index] === undefined) return;
+      changeLayout(showSet(layout, index, pane));
+    },
+    [sets, layout, changeLayout],
+  );
+
+  const openInFocusedPane = useCallback(
+    (index: number) => navigatePane(layout.focused, index),
+    [layout.focused, navigatePane],
+  );
+
+  const splitView = useCallback(() => {
+    const current = focusedPane(layout).setIndex;
+    const parallel = current === null || wcif === null ? null : findParallelRoundSetIndex(wcif, sets, current);
+    changeLayout(split(layout, parallel));
+  }, [layout, wcif, sets, changeLayout]);
+
+  const closePaneAt = useCallback((pane: number) => changeLayout(closePane(layout, pane)), [layout, changeLayout]);
+
+  const focusPaneAt = useCallback((pane: number) => setLayout((l) => focusPane(l, pane)), []);
+
+  const zoomPaneBy = useCallback((pane: number, factor: number) => setLayout((l) => zoomPane(l, pane, factor)), []);
 
   const toggleFullscreen = useCallback(() => setFullscreen((f) => !f), []);
+  const toggleSidebar = useCallback(() => setSidebarHidden((h) => !h), []);
 
   useEffect(() => {
     if (!hasTauriBridge()) return;
@@ -80,20 +103,25 @@ function Layout(): React.JSX.Element {
         return;
       }
       e.preventDefault();
-      if (action === "next-set" && currentIndex !== null) goTo(currentIndex + 1);
-      if (action === "prev-set" && currentIndex !== null) goTo(currentIndex - 1);
-      if (action === "zoom-in") zoomBy(ZOOM_STEP);
-      if (action === "zoom-out") zoomBy(1 / ZOOM_STEP);
-      if (action === "zoom-reset") setZoom(1);
+      const focused = focusedPane(layout).setIndex;
+      if (action === "next-set" && focused !== null) navigatePane(layout.focused, focused + 1);
+      if (action === "prev-set" && focused !== null) navigatePane(layout.focused, focused - 1);
+      if (action === "zoom-in") zoomPaneBy(layout.focused, ZOOM_STEP);
+      if (action === "zoom-out") zoomPaneBy(layout.focused, 1 / ZOOM_STEP);
+      if (action === "zoom-reset") setLayout((l) => resetZoom(l, l.focused));
+      if (action === "focus-pane-1") focusPaneAt(0);
+      if (action === "focus-pane-2") focusPaneAt(1);
+      if (action === "toggle-sidebar") toggleSidebar();
       if (action === "toggle-fullscreen") toggleFullscreen();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentIndex, fullscreen, goTo, zoomBy, toggleFullscreen]);
+  }, [layout, fullscreen, navigatePane, zoomPaneBy, focusPaneAt, toggleSidebar, toggleFullscreen]);
 
   const onPdfsCleared = useCallback(() => {
     setViewer(lockAll());
-    setCurrentIndex(null);
+    setLayout(INITIAL_LAYOUT);
+    setSidebarHidden(false);
   }, []);
 
   // Tauri's own drag-drop handler is off (tauri.conf.json), so the webview gets the
@@ -105,8 +133,9 @@ function Layout(): React.JSX.Element {
     if (file !== undefined && e.dataTransfer.files.length === 1) void zipImport.importFile(file);
   };
 
-  // Held passcodes, as on mobile; expiry is applied when a set is opened, in goTo.
+  // Held passcodes, as on mobile; expiry is applied when a set comes on screen.
   const unlockedSetNames = new Set(Object.keys(viewer.passwords));
+  const onlyPane = layout.panes.length === 1 ? layout.panes[0] : undefined;
 
   return (
     <div
@@ -120,30 +149,35 @@ function Layout(): React.JSX.Element {
       }}
       onDrop={onDrop}
     >
-      {!fullscreen && (
+      {!fullscreen && !sidebarHidden && (
         <Sidebar
-          currentIndex={currentIndex}
-          onOpenSet={goTo}
+          focusedIndex={focusedPane(layout).setIndex}
+          visibleIndexes={visibleSetIndexes(layout)}
+          onOpenSet={openInFocusedPane}
           zipImport={zipImport}
           unlockedSetNames={unlockedSetNames}
           onPdfsCleared={onPdfsCleared}
         />
       )}
-      {currentIndex === null ? (
+      {onlyPane !== undefined && onlyPane.setIndex === null ? (
         <main className="main-pane">
           <div className="empty">Select a scramble set.</div>
         </main>
       ) : (
         <Viewer
           sets={sets}
-          currentIndex={currentIndex}
+          layout={layout}
           viewer={viewer}
           onViewerChange={setViewer}
-          onNavigate={goTo}
-          zoom={zoom}
-          onZoomBy={zoomBy}
+          onNavigate={navigatePane}
+          onFocusPane={focusPaneAt}
+          onSplit={splitView}
+          onClosePane={closePaneAt}
+          onZoomBy={zoomPaneBy}
           fullscreen={fullscreen}
           onToggleFullscreen={toggleFullscreen}
+          sidebarHidden={sidebarHidden}
+          onToggleSidebar={toggleSidebar}
           onLockAll={() => setViewer(lockAll())}
         />
       )}

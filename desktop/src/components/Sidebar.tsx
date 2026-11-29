@@ -11,7 +11,10 @@ import { SearchPanel } from "./SearchPanel";
 import { SetList } from "./SetList";
 
 interface Props {
-  currentIndex: number | null;
+  /** The set in the focused pane: the one a click in the list replaces. */
+  focusedIndex: number | null;
+  /** Every set on screen, in either pane. */
+  visibleIndexes: readonly number[];
   onOpenSet(index: number): void;
   zipImport: ZipImport;
   unlockedSetNames: ReadonlySet<string>;
@@ -20,7 +23,7 @@ interface Props {
 
 type Confirming = "reset" | "clear-pdfs" | null;
 
-export function Sidebar({ currentIndex, onOpenSet, zipImport, unlockedSetNames, onPdfsCleared }: Props): React.JSX.Element {
+export function Sidebar({ focusedIndex, visibleIndexes, onOpenSet, zipImport, unlockedSetNames, onPdfsCleared }: Props): React.JSX.Element {
   const { ready, competitionId, competitionName, wcif, sets, syncWcif, replaceSets, reset } = useCompetition();
   const [searchOpen, setSearchOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -152,7 +155,8 @@ export function Sidebar({ currentIndex, onOpenSet, zipImport, unlockedSetNames, 
         <SetList
           sets={sets}
           groups={groups}
-          currentIndex={currentIndex}
+          focusedIndex={focusedIndex}
+          visibleIndexes={visibleIndexes}
           unlockedSetNames={unlockedSetNames}
           onOpen={onOpenSet}
         />

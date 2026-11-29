@@ -52,6 +52,7 @@ desktop/
   utils/pdfMatching.ts    PDF filename -> set
   utils/eventNames.ts     event ids, display names, TNoodle filename aliases
   utils/setLock.ts        when a closed set needs its passcode again
+  utils/visibleSets.ts    split-screen: which sets left the screen (SPEC-006)
 ../docs/specs/    SPEC-001 (umbrella) and SPEC-002..005 (competition/schedule, ZIP import, viewer, release)
 ```
 

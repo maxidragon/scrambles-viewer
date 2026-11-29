@@ -1,4 +1,5 @@
 import { getSetLockState, type SetLockState } from "@shared/utils/setLock";
+import { setsNoLongerVisible } from "@shared/utils/visibleSets";
 
 /**
  * Everything the viewer knows about passcodes. Memory only, never persisted.
@@ -42,4 +43,25 @@ export function forgetPassword(state: ViewerState, setName: string): ViewerState
 
 export function lockAll(): ViewerState {
   return EMPTY_VIEWER_STATE;
+}
+
+/**
+ * Applies the lock rules to a change in what is on screen (SPEC-006): sets that left the
+ * last pane showing them are closed; sets that just came on screen are opened if still
+ * unlocked, or have their passcode forgotten if it expired.
+ */
+export function applyVisibleSets(
+  state: ViewerState,
+  before: readonly string[],
+  after: readonly string[],
+  now: number,
+): ViewerState {
+  let s = state;
+  for (const name of setsNoLongerVisible(before, after)) s = closeSet(s, name, now);
+  for (const name of setsNoLongerVisible(after, before)) {
+    const lock = lockStateFor(s, name, now);
+    if (lock === "expired") s = forgetPassword(s, name);
+    if (lock === "unlocked") s = openSet(s, name);
+  }
+  return s;
 }

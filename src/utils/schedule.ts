@@ -161,3 +161,60 @@ export function formatDay(isoTime: string, timezone: string): string {
     return new Date(isoTime).toLocaleDateString('en-US', options);
   }
 }
+
+interface TimeSpan {
+  start: number;
+  end: number;
+}
+
+function roundTimeSpans(wcif: WCIF): Map<string, TimeSpan[]> {
+  const spans = new Map<string, TimeSpan[]>();
+  for (const activity of flattenActivities(wcif)) {
+    const code = parseActivityCode(activity.activityCode);
+    if (!code) continue;
+    const roundCode = `${code.eventId}-r${code.roundNumber}`;
+    const span = {
+      start: new Date(activity.startTime).getTime(),
+      end: new Date(activity.endTime).getTime(),
+    };
+    spans.set(roundCode, [...(spans.get(roundCode) ?? []), span]);
+  }
+  return spans;
+}
+
+/**
+ * The first set of a round scheduled at the same time as the round of `sets[index]`, for
+ * split-screen (SPEC-006). Rounds count as parallel when any of their activities overlap
+ * in time, in any room; touching end and start times do not overlap. With several
+ * parallel rounds, the one whose overlapping activity starts earliest wins. Returns null
+ * when no other round runs at the same time.
+ */
+export function findParallelRoundSetIndex(
+  wcif: WCIF,
+  sets: ScrambleSet[],
+  index: number,
+): number | null {
+  const current = sets[index];
+  if (!current) return null;
+  const spans = roundTimeSpans(wcif);
+  const currentSpans = spans.get(current.activityCode) ?? [];
+
+  let bestIndex: number | null = null;
+  let bestStart = Infinity;
+  for (let setIndex = 0; setIndex < sets.length; setIndex++) {
+    const set = sets[setIndex];
+    if (set.activityCode === current.activityCode) continue;
+    // Only a round's first set is a candidate.
+    if (setIndex > 0 && sets[setIndex - 1].activityCode === set.activityCode) continue;
+    const overlapping = (spans.get(set.activityCode) ?? []).filter(span =>
+      currentSpans.some(c => span.start < c.end && c.start < span.end),
+    );
+    if (overlapping.length === 0) continue;
+    const start = Math.min(...overlapping.map(span => span.start));
+    if (start < bestStart) {
+      bestIndex = setIndex;
+      bestStart = start;
+    }
+  }
+  return bestIndex;
+}

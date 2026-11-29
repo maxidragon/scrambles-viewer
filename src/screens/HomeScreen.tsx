@@ -185,30 +185,8 @@ export function HomeScreen() {
         )}
       </View>
 
-      {/* Action buttons */}
-      {competitionId && (
-        <View style={styles.actions}>
-          <TouchableOpacity
-            style={[styles.btn, syncing && styles.btnDisabled]}
-            onPress={handleSync}
-            disabled={syncing}
-          >
-            {syncing ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <Text style={styles.btnText}>Sync</Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.btn, styles.btnDanger]}
-            onPress={handleReset}
-          >
-            <Text style={styles.btnText}>Reset</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
+      {/* Action buttons: the ZIP first, since loading it is the next step once a
+          competition is picked; then the competition's own Sync and Reset. */}
       {competitionId && (
         <View style={styles.actions}>
           <TouchableOpacity
@@ -231,6 +209,25 @@ export function HomeScreen() {
               <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
             </TouchableOpacity>
           )}
+
+          <TouchableOpacity
+            style={[styles.btn, syncing && styles.btnDisabled]}
+            onPress={handleSync}
+            disabled={syncing}
+          >
+            {syncing ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.btnText}>Sync</Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.btn, styles.btnDanger]}
+            onPress={handleReset}
+          >
+            <Text style={styles.btnText}>Reset</Text>
+          </TouchableOpacity>
         </View>
       )}
 

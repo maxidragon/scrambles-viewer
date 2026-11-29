@@ -16,6 +16,7 @@ based on [SPEC-000-template.md](./SPEC-000-template.md).
 | [003](./SPEC-003-2026-09-18-desktop-zip-import.md) | 2026-09-18 | Desktop: ZIP import | Draft | Picking or dropping the TNoodle ZIP, finding the computer-display PDFs inside it, matching them to sets, storing them. |
 | [004](./SPEC-004-2026-09-18-desktop-viewer.md) | 2026-09-18 | Desktop: viewer | Draft | In-app PDF rendering, per-set passwords held in memory, 30-minute re-lock, keyboard navigation, fullscreen. |
 | [005](./SPEC-005-2026-09-18-desktop-release.md) | 2026-09-18 | Desktop: build and release | Draft | Tag-driven CI builds for macOS, Windows and Linux; coexistence with the mobile release workflow. |
+| [006](./SPEC-006-2026-11-29-split-screen-viewer.md) | 2026-11-29 | Split-screen viewer | Draft | Two scramble sets on screen at once, each pane with its own navigation and passcode; desktop always, mobile on tablets only. |
 
 Statuses: `Draft` → `Approved` → `Implemented` (or `Rejected` / `Superseded by SPEC-NNN`).
 

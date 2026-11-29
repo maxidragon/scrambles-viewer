@@ -13,8 +13,8 @@ change. A set counts as open while it is in either pane.
 
 ## Problem Statement
 
-At competitions with parallel events, or with two scramblers on one event, one device
-shows only one set at a time. Scramblers either take turns on the screen, flip back and
+The main case is several rounds running at the same time, with a tablet as the scrambling
+device. One device shows only one set at a time. Scramblers either take turns on the screen, flip back and
 forth between sets, or bring a second device. Flipping is the worst of the three: every
 time a scrambler leaves a set, its lock timer starts and the other scrambler waits. A
 tablet or laptop has room to show both sets readably side by side.
@@ -22,9 +22,12 @@ tablet or laptop has room to show both sets readably side by side.
 ## User Stories
 
 - **Split.** In the viewer I press the Split control. Acceptance: a second pane opens next
-  to the current one, showing the set after the current one (or the one before it if the
-  current set is the last). The second pane follows the normal open rules: it shows the
-  PDF if unlocked, or prompts for the passcode without drawing anything behind the prompt.
+  to the current one. If another round is scheduled at the same time as the current set's
+  round (their activities overlap in time, in any room), the pane shows that round's
+  first set; if several do, the earliest-starting one. If none does, the pane is empty
+  and shows the set picker (mobile) or "Pick a set in the sidebar" (desktop). A set shown
+  in the pane follows the normal open rules: it shows the PDF if unlocked, or prompts for
+  the passcode without drawing anything behind the prompt.
   On mobile the control appears only on tablets (see Key Design Decision 2).
 - **Navigate each pane.** Each pane has its own set name, "n / total", Prev and Next.
   Acceptance: moving in one pane never changes the other. The set a pane leaves is closed
@@ -65,7 +68,11 @@ over the list of pane indexes, shared by both apps from `src/utils/`.
 
 **Desktop.** `Layout` holds `panes: number[]` (length 1 or 2) and `focusedPane` instead
 of `currentIndex`; `goTo(index)` targets the focused pane. `Viewer` renders the toolbar
-and a `SetView` per pane in a two-column grid. Each pane gets its own small header (set
+and a `SetView` per pane, using the same layout rule as mobile tablets: side by side when
+the viewer area is wider than tall, stacked otherwise. At the minimum window (720×480)
+side-by-side panes would be ~190 px wide; stacked they keep ~380 px. Hiding Split in
+narrow windows was rejected because a control that disappears on resize is confusing
+(decided by the owner 2026-11-29). Each pane gets its own small header (set
 name, counter, Prev, Next, lock, close). The global toolbar keeps Lock all, Split and
 fullscreen. Zoom moves into pane state. The sidebar highlights both sets, with the focused
 one stronger.
@@ -109,10 +116,14 @@ None.
 
 ## Implementation Approach
 
-1. Shared helper in `src/utils/` (pure, no React Native imports): given the pane indexes
-   before and after a move, return which set names to close. Unit tests: leaving a set
-   still shown in the other pane does not close it; closing a pane closes its set;
-   both panes on the same set, then one moves away, closes nothing.
+1. Two shared helpers in `src/utils/` (pure, no React Native imports):
+   - the round running at the same time as a given set's round (activity overlap in the
+     WCIF schedule, across all rooms; earliest start wins). Tests: no overlap returns
+     none; touching end/start times do not count as overlap; two overlapping rounds pick
+     the earlier one.
+   - given the pane indexes before and after a move, which set names to close. Tests:
+     leaving a set still shown in the other pane does not close it; closing a pane closes
+     its set; both panes on the same set, then one moves away, closes nothing.
 2. Desktop: pane state in `Layout`, per-pane header, focus handling, sidebar highlighting,
    keyboard focus keys, per-pane zoom, fullscreen overlay. Tests for the keyboard map
    additions and the pane-state transitions.
@@ -133,14 +144,26 @@ so any regression in the phone viewer is easy to find.
 2. **Mobile: tablets only.** "Tablet" means the window's shorter side is at least 600 dp,
    the usual Android breakpoint, which also covers every iPad. The check uses the window
    size, not the device model, so iPad multitasking that narrows the app drops back to a
-   single pane. Phones never get the control, in either orientation.
-3. **The second pane opens at the next set.** The most common use is two adjacent sets
-   (e.g. groups A and B of the same round, or two events scheduled side by side). Picking
-   any other set is one click away in the sidebar or picker.
+   single pane. Rejected: detecting the device type with `expo-device` (a new dependency
+   that ignores multitasking) and a 700 dp threshold (would exclude 7" tablets and
+   unfolded foldables, which have room for two panes). (Decided by the owner 2026-11-29.) Phones never get the control, in either orientation. On a tablet held
+   upright the panes stack top/bottom, and in landscape they sit side by side. Side by side
+   in portrait would shrink text to about 0.5–0.66× on 600–820 dp wide screens; stacked
+   keeps the full width and costs scrolling instead. Split in landscape only was rejected
+   because it forces turning the tablet. (Decided by the owner 2026-11-29.)
+3. **The second pane opens at the round running at the same time, or at the picker.**
+   The use case is parallel rounds. Sets are ordered round by round, so "the next set"
+   would almost always be the same round. "First set of the next round" was also
+   rejected: when no round runs in parallel, it guesses a round nobody asked for. With
+   no overlapping round, the user picks. (Decided by the owner 2026-11-29; the
+   earliest-start tie-break for several overlapping rounds was added by the agent.)
 4. **A set is closed when it leaves the last pane.** The alternative, forbidding the same
    set in both panes, would need navigation to skip or block, which is confusing when the
    arrow seems to do nothing. Allowing it and defining "closed" as "visible nowhere" is
-   simpler and keeps the safety property: a set on screen never expires.
+   simpler and keeps the safety property: a set on screen never expires. Since the panes
+   are meant for different rounds running in parallel, the same set in both panes only
+   happens by mistake, and this rule makes that mistake harmless. (Decided 2026-11-29,
+   chosen by the agent from the parallel-rounds use case; not yet confirmed by the owner.)
 5. **Focus decides what the keyboard and sidebar act on.** Making the keyboard control
    both panes, or adding a second key set (e.g. A/D), was considered. One focused pane
    matches how tabs and editors behave, and Ctrl/Cmd+1/2 makes switching fast.
@@ -151,12 +174,12 @@ so any regression in the phone viewer is easy to find.
 
 - Should the mobile set picker also be added to the single-pane phone viewer? It would
   replace going back to the list, but going back forgets every passcode, so it changes
-  behaviour. Out of scope here; decide after this ships.
-- On desktop, should Split be hidden below a minimum window width? Leaning no: the user
-  can resize the window themselves.
+  behaviour. Parked by the owner 2026-11-29; reopen once split-screen has been used on
+  tablets at a competition.
 
 ## Changelog
 
 | Date | Change |
 |------|--------|
 | 2026-11-29 | Initial draft |
+| 2026-11-29 | Main use case stated: parallel rounds on a tablet. Decision 4 (same set in both panes) settled. Portrait tablet layout settled: stacked (decision 2). Tablet check settled: shorter window side ≥ 600 dp (decision 2). Second pane default settled: the parallel round, else the picker (decision 3). Phone set picker parked. Desktop narrow window: stack panes, same rule as mobile. |

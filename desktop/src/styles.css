@@ -92,6 +92,7 @@ input { font: inherit; }
 }
 .set-row:hover { background: #f5f7fd; }
 .set-row-current { background: #e3e8f8; }
+.set-row-open { background: #f0f2fa; box-shadow: inset 3px 0 0 var(--accent); }
 .dot { width: 10px; height: 10px; border-radius: 5px; flex: none; }
 .dot-loaded { background: var(--ok); }
 .dot-empty { background: #ccc; }
@@ -124,6 +125,16 @@ input { font: inherit; }
 .viewer-counter { color: var(--muted); font-variant-numeric: tabular-nums; }
 .viewer-toolbar .btn { min-width: 0; padding: 5px 10px; }
 .pdf-pane { flex: 1; overflow: auto; }
+.viewer-toolbar-title { flex: 1; font-weight: 700; color: var(--muted); }
+.viewer-set-none { color: var(--muted); font-weight: 500; }
+.viewer-panes { flex: 1; display: flex; min-width: 0; min-height: 0; }
+.viewer-panes-row { flex-direction: row; }
+.viewer-panes-column { flex-direction: column; }
+.viewer-pane { flex: 1 1 0; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.viewer-panes-row .viewer-pane + .viewer-pane { border-left: 1px solid var(--line); }
+.viewer-panes-column .viewer-pane + .viewer-pane { border-top: 1px solid var(--line); }
+.pane-header { padding: 6px 10px; border-top: 3px solid transparent; }
+.viewer-pane-focused .pane-header { background: #e8eaf6; border-top-color: var(--accent); }
 .pdf-page { display: block; margin: 0 auto; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2); }
 .set-lock { font-size: 13px; }
 .prompt-reopen { margin-top: 14px; }

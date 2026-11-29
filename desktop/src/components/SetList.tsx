@@ -4,12 +4,13 @@ import type { RoundGroup } from "../store/sets";
 interface Props {
   sets: ScrambleSet[];
   groups: RoundGroup[];
-  currentIndex: number | null;
+  focusedIndex: number | null;
+  visibleIndexes: readonly number[];
   unlockedSetNames: ReadonlySet<string>;
   onOpen(index: number): void;
 }
 
-export function SetList({ sets, groups, currentIndex, unlockedSetNames, onOpen }: Props): React.JSX.Element {
+export function SetList({ sets, groups, focusedIndex, visibleIndexes, unlockedSetNames, onOpen }: Props): React.JSX.Element {
   return (
     <div className="set-list">
       {groups.map((group) => (
@@ -27,7 +28,7 @@ export function SetList({ sets, groups, currentIndex, unlockedSetNames, onOpen }
               <button
                 type="button"
                 key={set.name}
-                className={`set-row${index === currentIndex ? " set-row-current" : ""}`}
+                className={`set-row${rowState(index, focusedIndex, visibleIndexes)}`}
                 onClick={() => onOpen(index)}
               >
                 <span className={`dot ${hasPdf ? "dot-loaded" : "dot-empty"}`} aria-hidden />
@@ -46,4 +47,11 @@ export function SetList({ sets, groups, currentIndex, unlockedSetNames, onOpen }
       ))}
     </div>
   );
+}
+
+/** The focused pane's set is highlighted; a set in the other pane gets a lighter mark. */
+function rowState(index: number, focusedIndex: number | null, visibleIndexes: readonly number[]): string {
+  if (index === focusedIndex) return " set-row-current";
+  if (visibleIndexes.includes(index)) return " set-row-open";
+  return "";
 }

@@ -5,14 +5,14 @@ let nextActivityId = 1;
 export function activity(
   activityCode: string,
   startTime: string,
-  extra: Partial<Pick<WCIFActivity, "childActivities" | "scrambleSetCount">> = {},
+  extra: Partial<Pick<WCIFActivity, "childActivities" | "scrambleSetCount" | "endTime">> = {},
 ): WCIFActivity {
   return {
     id: nextActivityId++,
     name: activityCode,
     activityCode,
     startTime,
-    endTime: startTime,
+    endTime: extra.endTime ?? startTime,
     childActivities: extra.childActivities ?? [],
     scrambleSetCount: extra.scrambleSetCount,
   };

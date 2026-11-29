@@ -183,3 +183,4 @@ so any regression in the phone viewer is easy to find.
 |------|--------|
 | 2026-11-29 | Initial draft |
 | 2026-11-29 | Main use case stated: parallel rounds on a tablet. Decision 4 (same set in both panes) settled. Portrait tablet layout settled: stacked (decision 2). Tablet check settled: shorter window side ≥ 600 dp (decision 2). Second pane default settled: the parallel round, else the picker (decision 3). Phone set picker parked. Desktop narrow window: stack panes, same rule as mobile. |
+| 2026-11-29 | Steps 1–2 implemented: shared helpers (`findParallelRoundSetIndex` in `schedule.ts`, `visibleSets.ts`) and desktop split-screen. |

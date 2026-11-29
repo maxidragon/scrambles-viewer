@@ -137,7 +137,7 @@ src/                      the mobile app
   api/wca.ts              WCA API client (competition search, WCIF fetch)     (shared)
   store/                  competition context — persistence + in-memory passwords
   navigation/             stack navigator (Home / Viewer)
-  screens/                HomeScreen (competition search included), ViewerScreen
+  screens/                HomeScreen (competition search included), ViewerScreen, AboutScreen
   components/             CompetitionSearch, PasswordModal
   utils/
     schedule.ts           WCIF schedule -> ordered scramble sets              (shared)

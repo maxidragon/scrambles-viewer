@@ -142,9 +142,10 @@ Metadata policy: no emoji, no ALL CAPS, no "free" / "#1" / "best", and no
 ### 6. Donations are not in the app
 
 Donation links live in the [repo README](../README.md#support) only. Nothing in the app
-asks for money, links out to a donation page, or mentions sponsorship — and after the
-support prompt was removed the app has **no outbound links at all**, which is the
-simplest possible position to be in at review time.
+asks for money, links out to a donation page, or mentions sponsorship. The only outbound
+link is the app's own Google Play listing, behind "Share app" and "Rate on Google Play"
+on the About screen; the app does not link to the GitHub repo, because its README carries
+the sponsor link. That keeps the review position as simple as it gets.
 
 That is deliberate. Google Play's
 [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738)

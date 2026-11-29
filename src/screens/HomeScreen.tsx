@@ -189,24 +189,26 @@ export function HomeScreen() {
           competition is picked; then the competition's own Sync and Reset. */}
       {competitionId && (
         <View style={styles.actions}>
-          <TouchableOpacity
-            style={[styles.btn, styles.btnSecondary, loadingZip && styles.btnDisabled]}
-            onPress={handleLoadZip}
-            disabled={loadingZip}
-          >
-            {loadingZip ? (
-              <ActivityIndicator color="#003087" size="small" />
-            ) : (
-              <Text style={styles.btnTextSecondary}>Load ZIP</Text>
-            )}
-          </TouchableOpacity>
-
-          {loadedCount > 0 && (
+          {/* One ZIP at a time: once PDFs are loaded, Clear PDFs takes Load ZIP's place,
+              and clearing brings Load ZIP back for a different ZIP. */}
+          {loadedCount > 0 ? (
             <TouchableOpacity
               style={[styles.btn, styles.btnSecondary]}
               onPress={handleClearZip}
             >
               <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.btn, styles.btnSecondary, loadingZip && styles.btnDisabled]}
+              onPress={handleLoadZip}
+              disabled={loadingZip}
+            >
+              {loadingZip ? (
+                <ActivityIndicator color="#003087" size="small" />
+              ) : (
+                <Text style={styles.btnTextSecondary}>Load ZIP</Text>
+              )}
             </TouchableOpacity>
           )}
 

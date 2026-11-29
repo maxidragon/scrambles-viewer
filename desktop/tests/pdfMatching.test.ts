@@ -12,6 +12,7 @@ const sets: ScrambleSet[] = [
   set("333oh-r1", "A"),
   set("333mbf-r1", "A", 1),
   set("333mbf-r1", "A", 2),
+  set("333fm-r1", "A", 1),
 ];
 
 describe("matchSet", () => {
@@ -46,6 +47,11 @@ describe("matchSet", () => {
 
   it("rejects a round that is not in the schedule", () => {
     expect(matchSet("3x3x3 Cube Round 2 Scramble Set A.pdf", sets)).toBe(-1);
+  });
+
+  it("rejects TNoodle's Fewest Moves cutout sheet, which shares the set's name", () => {
+    expect(matchSet("3x3x3 Fewest Moves Round 1 Scramble Set A Attempt 1.pdf", sets)).toBe(5);
+    expect(matchSet("3x3x3 Fewest Moves Round 1 Scramble Set A Attempt 1 - Scramble Cutout Sheet.pdf", sets)).toBe(-1);
   });
 
   it("rejects a filename with neither a set letter nor an attempt", () => {

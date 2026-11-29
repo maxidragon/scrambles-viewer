@@ -16,6 +16,7 @@ import { fetchWCIF } from '../api/wca';
 import { ScrambleSet } from '../types/wcif';
 import { getVenueTimezone, formatTime, formatDay, getDayKey } from '../utils/schedule';
 import { RootStackParamList } from '../navigation';
+import { CompetitionSearch } from '../components/CompetitionSearch';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Home'>;
 
@@ -35,6 +36,8 @@ export function HomeScreen() {
 
   const [syncing, setSyncing] = useState(false);
   const [loadingZip, setLoadingZip] = useState(false);
+  // "Change" swaps the whole screen for the competition search until a pick or Cancel.
+  const [changingCompetition, setChangingCompetition] = useState(false);
 
   const timezone = wcif ? getVenueTimezone(wcif) : 'UTC';
 
@@ -152,52 +155,64 @@ export function HomeScreen() {
 
   const loadedCount = sets.filter(s => s.pdfPath).length;
 
+  // Search happens on this screen: with no competition the search field heads it and the
+  // "How it works" card fills the space until the field is used; once a competition is
+  // picked, "Change" brings the same search back in place of the set list.
+  if (!competitionId) {
+    return (
+      <View style={styles.container}>
+        <CompetitionSearch
+          idleContent={
+            <View style={styles.emptyState}>
+              <HowItWorks />
+            </View>
+          }
+        />
+      </View>
+    );
+  }
+
+  if (changingCompetition) {
+    return (
+      <View style={styles.container}>
+        <CompetitionSearch
+          autoFocus
+          onCancel={() => setChangingCompetition(false)}
+          onPicked={() => setChangingCompetition(false)}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* Competition header */}
       <View style={styles.header}>
-        {competitionName ? (
+        <View style={styles.compRow}>
           <Text style={styles.compName}>{competitionName}</Text>
-        ) : (
-          <Text style={styles.noComp}>No competition selected</Text>
-        )}
+          <TouchableOpacity
+            onPress={() => setChangingCompetition(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Change competition"
+          >
+            <Text style={styles.changeLink}>Change</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* Action buttons */}
+      {/* Action buttons: the ZIP first, since loading it is the next step once a
+          competition is picked; then the competition's own Sync and Reset. */}
       <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.btn}
-          onPress={() => navigation.navigate('Search')}
-        >
-          <Text style={styles.btnText}>Search</Text>
-        </TouchableOpacity>
-
-        {competitionId && (
-          <>
-            <TouchableOpacity
-              style={[styles.btn, syncing && styles.btnDisabled]}
-              onPress={handleSync}
-              disabled={syncing}
-            >
-              {syncing ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <Text style={styles.btnText}>Sync</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.btn, styles.btnDanger]}
-              onPress={handleReset}
-            >
-              <Text style={styles.btnText}>Reset</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
-
-      {competitionId && (
-        <View style={styles.actions}>
+        {/* One ZIP at a time: once PDFs are loaded, Clear PDFs takes Load ZIP's place,
+            and clearing brings Load ZIP back for a different ZIP. */}
+        {loadedCount > 0 ? (
+          <TouchableOpacity
+            style={[styles.btn, styles.btnSecondary]}
+            onPress={handleClearZip}
+          >
+            <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
+          </TouchableOpacity>
+        ) : (
           <TouchableOpacity
             style={[styles.btn, styles.btnSecondary, loadingZip && styles.btnDisabled]}
             onPress={handleLoadZip}
@@ -209,17 +224,27 @@ export function HomeScreen() {
               <Text style={styles.btnTextSecondary}>Load ZIP</Text>
             )}
           </TouchableOpacity>
+        )}
 
-          {loadedCount > 0 && (
-            <TouchableOpacity
-              style={[styles.btn, styles.btnSecondary]}
-              onPress={handleClearZip}
-            >
-              <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
-            </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.btn, syncing && styles.btnDisabled]}
+          onPress={handleSync}
+          disabled={syncing}
+        >
+          {syncing ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.btnText}>Sync</Text>
           )}
-        </View>
-      )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.btn, styles.btnDanger]}
+          onPress={handleReset}
+        >
+          <Text style={styles.btnText}>Reset</Text>
+        </TouchableOpacity>
+    </View>
 
       {/* PDF status bar */}
       {sets.length > 0 && (
@@ -227,10 +252,12 @@ export function HomeScreen() {
           <Text style={styles.statusText}>
             {loadedCount}/{sets.length} PDFs loaded
           </Text>
-          {loadedCount > 0 && (
+          {loadedCount > 0 ? (
             <TouchableOpacity onPress={() => openViewer(0)}>
               <Text style={styles.viewAllLink}>View first →</Text>
             </TouchableOpacity>
+          ) : (
+            <Text style={styles.statusHint}>Next: Load ZIP</Text>
           )}
         </View>
       )}
@@ -277,18 +304,37 @@ export function HomeScreen() {
         />
       ) : (
         <View style={styles.emptyState}>
-          {competitionId ? (
-            <Text style={styles.emptyText}>
-              No schedule data yet.{'\n'}Try syncing the WCIF.
-            </Text>
-          ) : (
-            <Text style={styles.emptyText}>
-              Search for a WCA competition to get started.
-            </Text>
-          )}
+          <Text style={styles.emptyText}>
+            No schedule data yet.{'\n'}Try syncing the WCIF.
+          </Text>
         </View>
       )}
 
+    </View>
+  );
+}
+
+const STEPS = [
+  { title: 'Search for the competition', detail: 'By name or city. The schedule comes from the WCA website.' },
+  { title: 'Load the scrambles ZIP', detail: 'The TNoodle ZIP from your Delegate. It stays on this device.' },
+  { title: 'Open a set and enter its password', detail: 'Sets are listed in schedule order. Passwords are never saved.' },
+];
+
+function HowItWorks() {
+  return (
+    <View style={styles.howCard}>
+      <Text style={styles.howTitle}>How it works</Text>
+      {STEPS.map((step, i) => (
+        <View key={step.title} style={styles.howStep}>
+          <View style={styles.howNumber}>
+            <Text style={styles.howNumberText}>{i + 1}</Text>
+          </View>
+          <View style={styles.howBody}>
+            <Text style={styles.howStepTitle}>{step.title}</Text>
+            <Text style={styles.howStepDetail}>{step.detail}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -302,8 +348,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  compName: { fontSize: 17, fontWeight: '700', color: '#1a1a1a' },
-  noComp: { fontSize: 15, color: '#999', fontStyle: 'italic' },
+  compRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  compName: { flex: 1, fontSize: 17, fontWeight: '700', color: '#1a1a1a' },
+  changeLink: { fontSize: 14, color: '#003087', fontWeight: '600' },
   actions: { flexDirection: 'row', padding: 10, gap: 8, flexWrap: 'wrap' },
   btn: {
     backgroundColor: '#003087',
@@ -373,4 +420,29 @@ const styles = StyleSheet.create({
   noFile: { fontSize: 12, color: '#bbb' },
   emptyState: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyText: { fontSize: 15, color: '#999', textAlign: 'center', lineHeight: 22 },
+  statusHint: { fontSize: 13, color: '#3949ab' },
+  howCard: {
+    alignSelf: 'stretch',
+    maxWidth: 480,
+    width: '100%',
+    marginHorizontal: 'auto',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    gap: 16,
+  },
+  howTitle: { fontSize: 17, fontWeight: '700', color: '#1a237e' },
+  howStep: { flexDirection: 'row', gap: 12 },
+  howNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#003087',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  howNumberText: { color: '#fff', fontSize: 14, fontWeight: '700' },
+  howBody: { flex: 1, gap: 2 },
+  howStepTitle: { fontSize: 15, fontWeight: '600', color: '#1a1a1a' },
+  howStepDetail: { fontSize: 13, color: '#666', lineHeight: 18 },
 });

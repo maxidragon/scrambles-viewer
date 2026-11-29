@@ -155,23 +155,34 @@ export function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Search bar + competition header. The bar only looks like a field: tapping it
-          opens the search screen, whose input is focused on arrival. */}
+      {/* With no competition the header is a search bar; it only looks like a field, and
+          tapping it opens the search screen, whose input is focused on arrival. Once a
+          competition is picked the set list matters more, so the header shows its name and
+          a small link for the rare switch to another one. */}
       <View style={styles.header}>
-        <Pressable
-          style={({ pressed }) => [styles.searchBar, pressed && styles.searchBarPressed]}
-          onPress={() => navigation.navigate('Search')}
-          accessibilityRole="search"
-          accessibilityLabel="Search competitions"
-        >
-          <Text style={styles.searchIcon}>🔍</Text>
-          <Text style={styles.searchPlaceholder} numberOfLines={1}>
-            {competitionId ? 'Search for another competition…' : 'Search competitions…'}
-          </Text>
-        </Pressable>
-        {competitionName ? (
-          <Text style={styles.compName}>{competitionName}</Text>
-        ) : null}
+        {competitionId ? (
+          <View style={styles.compRow}>
+            <Text style={styles.compName}>{competitionName}</Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Search')}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Change competition"
+            >
+              <Text style={styles.changeLink}>Change</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <Pressable
+            style={({ pressed }) => [styles.searchBar, pressed && styles.searchBarPressed]}
+            onPress={() => navigation.navigate('Search')}
+            accessibilityRole="search"
+            accessibilityLabel="Search competitions"
+          >
+            <Text style={styles.searchIcon}>🔍</Text>
+            <Text style={styles.searchPlaceholder} numberOfLines={1}>Search competitions…</Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Action buttons */}
@@ -341,7 +352,9 @@ const styles = StyleSheet.create({
   searchBarPressed: { backgroundColor: '#e3e7f0' },
   searchIcon: { fontSize: 15 },
   searchPlaceholder: { flex: 1, fontSize: 15, color: '#777' },
-  compName: { fontSize: 17, fontWeight: '700', color: '#1a1a1a', marginTop: 12 },
+  compRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  compName: { flex: 1, fontSize: 17, fontWeight: '700', color: '#1a1a1a' },
+  changeLink: { fontSize: 14, color: '#003087', fontWeight: '600' },
   actions: { flexDirection: 'row', padding: 10, gap: 8, flexWrap: 'wrap' },
   btn: {
     backgroundColor: '#003087',

@@ -53,7 +53,7 @@ export function AboutScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Like the app?</Text>
           <Text style={styles.cardText}>
-            Tell other scramblers about it, or leave a rating on Google Play. Feedback there
+            Tell other people about it, or leave a rating on Google Play. Feedback there
             decides what gets improved next.
           </Text>
           <View style={styles.actions}>

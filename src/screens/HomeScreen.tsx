@@ -3,7 +3,6 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Pressable,
   StyleSheet,
   Alert,
   ActivityIndicator,
@@ -17,6 +16,7 @@ import { fetchWCIF } from '../api/wca';
 import { ScrambleSet } from '../types/wcif';
 import { getVenueTimezone, formatTime, formatDay, getDayKey } from '../utils/schedule';
 import { RootStackParamList } from '../navigation';
+import { CompetitionSearch } from '../components/CompetitionSearch';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Home'>;
 
@@ -36,6 +36,8 @@ export function HomeScreen() {
 
   const [syncing, setSyncing] = useState(false);
   const [loadingZip, setLoadingZip] = useState(false);
+  // "Change" swaps the whole screen for the competition search until a pick or Cancel.
+  const [changingCompetition, setChangingCompetition] = useState(false);
 
   const timezone = wcif ? getVenueTimezone(wcif) : 'UTC';
 
@@ -153,85 +155,96 @@ export function HomeScreen() {
 
   const loadedCount = sets.filter(s => s.pdfPath).length;
 
+  // Search happens on this screen: with no competition the search field heads it and the
+  // "How it works" card fills the space until the field is used; once a competition is
+  // picked, "Change" brings the same search back in place of the set list.
+  if (!competitionId) {
+    return (
+      <View style={styles.container}>
+        <CompetitionSearch
+          idleContent={
+            <View style={styles.emptyState}>
+              <HowItWorks />
+            </View>
+          }
+        />
+      </View>
+    );
+  }
+
+  if (changingCompetition) {
+    return (
+      <View style={styles.container}>
+        <CompetitionSearch
+          autoFocus
+          onCancel={() => setChangingCompetition(false)}
+          onPicked={() => setChangingCompetition(false)}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* With no competition the header is a search bar; it only looks like a field, and
-          tapping it opens the search screen, whose input is focused on arrival. Once a
-          competition is picked the set list matters more, so the header shows its name and
-          a small link for the rare switch to another one. */}
       <View style={styles.header}>
-        {competitionId ? (
-          <View style={styles.compRow}>
-            <Text style={styles.compName}>{competitionName}</Text>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Search')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel="Change competition"
-            >
-              <Text style={styles.changeLink}>Change</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <Pressable
-            style={({ pressed }) => [styles.searchBar, pressed && styles.searchBarPressed]}
-            onPress={() => navigation.navigate('Search')}
-            accessibilityRole="search"
-            accessibilityLabel="Search competitions"
+        <View style={styles.compRow}>
+          <Text style={styles.compName}>{competitionName}</Text>
+          <TouchableOpacity
+            onPress={() => setChangingCompetition(true)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Change competition"
           >
-            <Text style={styles.searchIcon}>🔍</Text>
-            <Text style={styles.searchPlaceholder} numberOfLines={1}>Search competitions…</Text>
-          </Pressable>
-        )}
+            <Text style={styles.changeLink}>Change</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Action buttons: the ZIP first, since loading it is the next step once a
           competition is picked; then the competition's own Sync and Reset. */}
-      {competitionId && (
-        <View style={styles.actions}>
-          {/* One ZIP at a time: once PDFs are loaded, Clear PDFs takes Load ZIP's place,
-              and clearing brings Load ZIP back for a different ZIP. */}
-          {loadedCount > 0 ? (
-            <TouchableOpacity
-              style={[styles.btn, styles.btnSecondary]}
-              onPress={handleClearZip}
-            >
-              <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={[styles.btn, styles.btnSecondary, loadingZip && styles.btnDisabled]}
-              onPress={handleLoadZip}
-              disabled={loadingZip}
-            >
-              {loadingZip ? (
-                <ActivityIndicator color="#003087" size="small" />
-              ) : (
-                <Text style={styles.btnTextSecondary}>Load ZIP</Text>
-              )}
-            </TouchableOpacity>
-          )}
-
+      <View style={styles.actions}>
+        {/* One ZIP at a time: once PDFs are loaded, Clear PDFs takes Load ZIP's place,
+            and clearing brings Load ZIP back for a different ZIP. */}
+        {loadedCount > 0 ? (
           <TouchableOpacity
-            style={[styles.btn, syncing && styles.btnDisabled]}
-            onPress={handleSync}
-            disabled={syncing}
+            style={[styles.btn, styles.btnSecondary]}
+            onPress={handleClearZip}
           >
-            {syncing ? (
-              <ActivityIndicator color="#fff" size="small" />
+            <Text style={styles.btnTextSecondary}>Clear PDFs</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[styles.btn, styles.btnSecondary, loadingZip && styles.btnDisabled]}
+            onPress={handleLoadZip}
+            disabled={loadingZip}
+          >
+            {loadingZip ? (
+              <ActivityIndicator color="#003087" size="small" />
             ) : (
-              <Text style={styles.btnText}>Sync</Text>
+              <Text style={styles.btnTextSecondary}>Load ZIP</Text>
             )}
           </TouchableOpacity>
+        )}
 
-          <TouchableOpacity
-            style={[styles.btn, styles.btnDanger]}
-            onPress={handleReset}
-          >
-            <Text style={styles.btnText}>Reset</Text>
-          </TouchableOpacity>
-        </View>
-      )}
+        <TouchableOpacity
+          style={[styles.btn, syncing && styles.btnDisabled]}
+          onPress={handleSync}
+          disabled={syncing}
+        >
+          {syncing ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <Text style={styles.btnText}>Sync</Text>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.btn, styles.btnDanger]}
+          onPress={handleReset}
+        >
+          <Text style={styles.btnText}>Reset</Text>
+        </TouchableOpacity>
+    </View>
 
       {/* PDF status bar */}
       {sets.length > 0 && (
@@ -291,13 +304,9 @@ export function HomeScreen() {
         />
       ) : (
         <View style={styles.emptyState}>
-          {competitionId ? (
-            <Text style={styles.emptyText}>
-              No schedule data yet.{'\n'}Try syncing the WCIF.
-            </Text>
-          ) : (
-            <HowItWorks />
-          )}
+          <Text style={styles.emptyText}>
+            No schedule data yet.{'\n'}Try syncing the WCIF.
+          </Text>
         </View>
       )}
 
@@ -339,18 +348,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#f1f3f8',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-  },
-  searchBarPressed: { backgroundColor: '#e3e7f0' },
-  searchIcon: { fontSize: 15 },
-  searchPlaceholder: { flex: 1, fontSize: 15, color: '#777' },
   compRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   compName: { flex: 1, fontSize: 17, fontWeight: '700', color: '#1a1a1a' },
   changeLink: { fontSize: 14, color: '#003087', fontWeight: '600' },

@@ -136,9 +136,9 @@ src/                      the mobile app
   types/wcif.ts           WCIF types                                          (shared)
   api/wca.ts              WCA API client (competition search, WCIF fetch)     (shared)
   store/                  competition context — persistence + in-memory passwords
-  navigation/             stack navigator (Home / Search / Viewer)
-  screens/                HomeScreen, SearchScreen, ViewerScreen
-  components/             PasswordModal
+  navigation/             stack navigator (Home / Viewer)
+  screens/                HomeScreen (competition search included), ViewerScreen
+  components/             CompetitionSearch, PasswordModal
   utils/
     schedule.ts           WCIF schedule -> ordered scramble sets              (shared)
     pdfMatching.ts        scramble PDF filename -> scramble set               (shared)

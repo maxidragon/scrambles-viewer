@@ -172,7 +172,9 @@ with the competition name:
 number out of the filename and matches them against the sets built from the WCIF. The
 event name in the filename does not always match the app's display name (TNoodle writes
 `3x3x3 Multiple Blindfolded`, the app shows `3x3x3 Multi-Blind`), so `eventNames.ts`
-keeps the alternative spellings per event id.
+keeps the alternative spellings per event id. The name has to end with the set letter or
+attempt number: TNoodle's extra sheets reuse a set's name and add to it (the Fewest Moves
+`... Attempt 1 - Scramble Cutout Sheet`), and those are not scramble sets.
 
 If a competition's PDFs are named differently and some sets stay unmatched, that alias
 list and the filename regexes are the place to look. Both apps use the same code, so a

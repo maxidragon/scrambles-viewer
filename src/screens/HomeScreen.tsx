@@ -3,6 +3,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   Alert,
   ActivityIndicator,
@@ -154,47 +155,48 @@ export function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Competition header */}
+      {/* Search bar + competition header. The bar only looks like a field: tapping it
+          opens the search screen, whose input is focused on arrival. */}
       <View style={styles.header}>
+        <Pressable
+          style={({ pressed }) => [styles.searchBar, pressed && styles.searchBarPressed]}
+          onPress={() => navigation.navigate('Search')}
+          accessibilityRole="search"
+          accessibilityLabel="Search competitions"
+        >
+          <Text style={styles.searchIcon}>🔍</Text>
+          <Text style={styles.searchPlaceholder} numberOfLines={1}>
+            {competitionId ? 'Search for another competition…' : 'Search competitions…'}
+          </Text>
+        </Pressable>
         {competitionName ? (
           <Text style={styles.compName}>{competitionName}</Text>
-        ) : (
-          <Text style={styles.noComp}>No competition selected</Text>
-        )}
+        ) : null}
       </View>
 
       {/* Action buttons */}
-      <View style={styles.actions}>
-        <TouchableOpacity
-          style={styles.btn}
-          onPress={() => navigation.navigate('Search')}
-        >
-          <Text style={styles.btnText}>Search</Text>
-        </TouchableOpacity>
+      {competitionId && (
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={[styles.btn, syncing && styles.btnDisabled]}
+            onPress={handleSync}
+            disabled={syncing}
+          >
+            {syncing ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.btnText}>Sync</Text>
+            )}
+          </TouchableOpacity>
 
-        {competitionId && (
-          <>
-            <TouchableOpacity
-              style={[styles.btn, syncing && styles.btnDisabled]}
-              onPress={handleSync}
-              disabled={syncing}
-            >
-              {syncing ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <Text style={styles.btnText}>Sync</Text>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.btn, styles.btnDanger]}
-              onPress={handleReset}
-            >
-              <Text style={styles.btnText}>Reset</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </View>
+          <TouchableOpacity
+            style={[styles.btn, styles.btnDanger]}
+            onPress={handleReset}
+          >
+            <Text style={styles.btnText}>Reset</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {competitionId && (
         <View style={styles.actions}>
@@ -327,8 +329,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  compName: { fontSize: 17, fontWeight: '700', color: '#1a1a1a' },
-  noComp: { fontSize: 15, color: '#999', fontStyle: 'italic' },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#f1f3f8',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  searchBarPressed: { backgroundColor: '#e3e7f0' },
+  searchIcon: { fontSize: 15 },
+  searchPlaceholder: { flex: 1, fontSize: 15, color: '#777' },
+  compName: { fontSize: 17, fontWeight: '700', color: '#1a1a1a', marginTop: 12 },
   actions: { flexDirection: 'row', padding: 10, gap: 8, flexWrap: 'wrap' },
   btn: {
     backgroundColor: '#003087',

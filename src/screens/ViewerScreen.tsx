@@ -31,6 +31,10 @@ const TAP_SLOP = 12;
 // the pan belongs to the PDF.
 const ZOOMED_IN_ABOVE = 1.05;
 
+// The slide-in takes a few hundred ms; if its transitionEnd event never fires, the
+// password prompt still opens after this long.
+const ENTER_FALLBACK_MS = 800;
+
 export function ViewerScreen() {
   const route = useRoute<ViewerRoute>();
   const navigation = useNavigation<Nav>();
@@ -45,6 +49,12 @@ export function ViewerScreen() {
   const [currentIndex, setCurrentIndex] = useState(route.params.initialIndex);
   const [pageCount, setPageCount] = useState(0);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  // The prompt is a Modal, i.e. its own Android window, and it copies the status bar
+  // visibility from the screen when it opens. A locked set asks for its password as soon as
+  // the viewer mounts, before landscape's hidden status bar has settled, so the prompt
+  // brought the bar back over the compact bar. Holding the prompt until the screen has
+  // finished sliding in avoids that, and it no longer slides up mid-transition either.
+  const [hasEntered, setHasEntered] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
 
   // pdfKey increments to force a clean PDF remount after a password change.
@@ -63,6 +73,17 @@ export function ViewerScreen() {
 
   const clearPasswordsRef = useRef(clearPasswords);
   clearPasswordsRef.current = clearPasswords;
+
+  useEffect(() => {
+    const markEntered = () => setHasEntered(true);
+    const unsubscribe = navigation.addListener('transitionEnd', markEntered);
+    // Fallback in case the transition event never arrives (e.g. animations disabled).
+    const fallback = setTimeout(markEntered, ENTER_FALLBACK_MS);
+    return () => {
+      unsubscribe();
+      clearTimeout(fallback);
+    };
+  }, [navigation]);
 
   // Hide the React Navigation header in landscape (declarative — no setOptions churn)
   useEffect(() => {
@@ -372,7 +393,7 @@ export function ViewerScreen() {
       )}
 
       <PasswordModal
-        visible={showPasswordModal}
+        visible={showPasswordModal && hasEntered}
         setName={currentSet.name}
         current={currentPassword}
         showError={passwordError}

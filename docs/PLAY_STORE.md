@@ -1,8 +1,14 @@
 # Publishing to Google Play
 
-Everything the repo can do ahead of a Play release is done; what is left is Play Console
-work. This is the checklist, split into what is already handled in code and what has to
-be done by hand in the Console.
+The app is public on
+[Google Play](https://play.google.com/store/apps/details?id=com.maxidragon.scrambles.viewer)
+(production access granted December 2026, first production release 1.0.10). CI submits
+every release to closed testing; promoting it to production is a Console step, described
+in [Promoting a release to production](#promoting-a-release-to-production).
+
+The rest of this page is the checklist the first release went through, split into what
+is handled in code and what was done by hand in the Console. Keep it current: the code
+requirements (target API level, 16 KB pages) move every year.
 
 ## Already handled in this repo
 
@@ -183,13 +189,33 @@ endorsement. Do not use WCA marks in the icon, title, or graphics, and state pla
 the description that the app is unofficial and not affiliated with the World Cube
 Association.
 
-## Release order
+## Release order (first release)
 
 1. Register the account and get the closed test running with 12 testers — the 14-day
    clock only starts once the release is live and 12 testers have opted in.
 2. Publish a GitHub release; CI builds it and submits it to closed testing.
 3. Prepare listing assets and declarations while the 14 days run.
 4. Apply for production access, then promote the release.
+
+## Promoting a release to production
+
+CI deliberately stops at closed testing, so testers get every version before the
+public does. To ship a release:
+
+1. Publish the GitHub release `v1.2.3` and wait for the `play-submit` job to finish and
+   Google's review of the closed testing release to pass.
+2. In Play Console: **Testing → Closed testing → Releases**, open the release, and click
+   **Promote release → Production**.
+3. Choose a **staged rollout** (around 20%) and send the change for review. The first
+   production release also needs **Production → Countries/regions** filled in; later
+   releases inherit it.
+4. After a few days with no new crashes or ANRs in **Android vitals**, click
+   **Increase rollout** to 100%. If something breaks, **Halt rollout** stops new installs
+   of that version while a fix goes through closed testing.
+
+Changes that need review (a promotion, a listing edit, new countries) show up in
+**Publishing overview**; if managed publishing is on, they wait there until you click
+**Send changes for review**.
 
 ## References
 

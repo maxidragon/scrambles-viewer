@@ -20,7 +20,11 @@ The schedule ordering, PDF matching, event names and re-lock rules are written o
 
 ## Download
 
-All builds are on the [releases page](https://github.com/maxidragon/scrambles-viewer/releases).
+The Android app is on
+[Google Play](https://play.google.com/store/apps/details?id=com.maxidragon.scrambles.viewer).
+
+All builds, the Android `.apk` included, are also on the
+[releases page](https://github.com/maxidragon/scrambles-viewer/releases).
 Mobile and desktop are released separately:
 
 | App | Release tag | What's attached |
@@ -121,9 +125,10 @@ npx eas-cli build --platform android --profile production --auto-submit
 
 Every published `v*` release does this from CI (see above);
 `.github/workflows/play-submit.yml` does the same on manual dispatch, for re-submitting
-without a new release.
-[docs/PLAY_STORE.md](docs/PLAY_STORE.md) covers the rest — what the repo already
-satisfies, and the Play Console setup, listing assets, and declarations that are left.
+without a new release. Promoting a release from closed testing to production is done by
+hand in the Play Console;
+[docs/PLAY_STORE.md](docs/PLAY_STORE.md#promoting-a-release-to-production) describes it,
+along with what the repo satisfies for Play and the Console setup.
 
 ## Project structure
 

@@ -38,7 +38,8 @@
         {
           "android": {
             "newArchEnabled": false,
-            "enableMinifyInReleaseBuilds": true
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
           },
           "ios": {
             "newArchEnabled": false
@@ -50,7 +51,8 @@
         {
           "iCloudContainerEnvironment": "Production"
         }
-      ]
+      ],
+      "./plugins/withAndroidR8Optimization"
     ],
     "extra": {
       "eas": {

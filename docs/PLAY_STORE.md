@@ -18,7 +18,7 @@ requirements (target API level, 16 KB pages) move every year.
 | Unique version code on every upload | `eas.json`, `production.android.autoIncrement: true` (default is `false`, which causes duplicate-versionCode rejections) |
 | Target API level 36 | React Native 0.85 defaults to `targetSdk`/`compileSdk` 36 and `expo-build-properties` does not override it |
 | 16 KB page size support | `io.legere:pdfiumandroid:1.0.32` ships 16 KB-aligned `.so` files (`p_align = 0x4000` on arm64-v8a and x86_64; 32-bit ABIs are exempt) |
-| DEX obfuscation (Play flags anything under 25%) | `app.json`, `expo-build-properties` `android.enableMinifyInReleaseBuilds` |
+| DEX obfuscation (Play flags anything under 25%), R8 optimization and resource shrinking | `app.json`, `expo-build-properties` `android.enableMinifyInReleaseBuilds` and `android.enableShrinkResourcesInReleaseBuilds`; `plugins/withAndroidR8Optimization.js` |
 | No unnecessary storage permissions | `app.json`, `android.blockedPermissions` |
 | Privacy policy text | [`PRIVACY.md`](../PRIVACY.md) |
 | Adaptive + themed launcher icon | `app.json`, `android.adaptiveIcon` |
@@ -44,8 +44,17 @@ native code looks up, `AndroidPdfViewer` uses no reflection, and `react-native-p
 detects a locked PDF from the exception message, which R8 leaves alone. If a PDF stops
 opening in a release build only, look here first.
 
-`enableShrinkResourcesInReleaseBuilds` stays off: Play does not ask for it, and resources
-looked up by name from JS could be stripped.
+R8 optimization is on as well. The Expo template passes `proguard-android.txt` to R8,
+which turns optimization off, and Play Console's Android vitals flags that.
+`plugins/withAndroidR8Optimization.js` switches it to `proguard-android-optimize.txt`
+during prebuild.
+
+Resource shrinking is on too (`enableShrinkResourcesInReleaseBuilds`). The shrinker cannot
+see the images React Native copies from `require()` into `res/drawable-*`, because the JS
+bundle looks them up by name. The same plugin writes `res/raw/keep.xml`, which keeps every
+resource whose name starts with `assets_` (the app's own images) or `node_modules_`
+(images from libraries, such as react-navigation's back arrow). If an image goes missing
+in a release build only, check that its resource name matches one of those patterns.
 
 ### Edge-to-edge warning
 

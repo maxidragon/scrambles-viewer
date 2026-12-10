@@ -75,9 +75,10 @@ export function HomeScreen() {
     }
     setLoadingZip(true);
     try {
-      const { sets: updatedSets, matched, total } = await pickAndExtractZip(sets);
-      updateSets(updatedSets);
-      Alert.alert('ZIP loaded', `Matched ${matched} of ${total} PDFs to the schedule.`);
+      const result = await pickAndExtractZip(sets);
+      if (!result) return;
+      updateSets(result.sets);
+      Alert.alert('ZIP loaded', `Matched ${result.matched} of ${result.total} PDFs to the schedule.`);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Unknown error';
       Alert.alert('Error', `Failed to process ZIP: ${msg}`);

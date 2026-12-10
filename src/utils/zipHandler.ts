@@ -6,15 +6,16 @@ import { matchSet } from './pdfMatching';
 
 const PDF_DIR = FileSystem.documentDirectory + 'scramble_pdfs/';
 
+/** Returns null when the user cancels the picker. */
 export async function pickAndExtractZip(
   sets: ScrambleSet[],
-): Promise<{ sets: ScrambleSet[]; matched: number; total: number }> {
+): Promise<{ sets: ScrambleSet[]; matched: number; total: number } | null> {
   const result = await DocumentPicker.getDocumentAsync({
     type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'],
     copyToCacheDirectory: true,
   });
 
-  if (result.canceled) return { sets, matched: 0, total: 0 };
+  if (result.canceled) return null;
 
   const file = result.assets[0];
   const base64 = await FileSystem.readAsStringAsync(file.uri, {

@@ -64,12 +64,8 @@ jobs:
           cd android
           ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
 
-      # TODO before merge: drop the build and use maxidragon/dummy-wca:main once
-      # maxidragon/dummy-wca#26 (public competition search) is merged and published.
-      - name: Build dummy-wca
-        run: docker build -t dummy-wca "https://github.com/maxidragon/dummy-wca.git#feat/public-competition-search"
-
       # Pinned date and seed: the same competition, people and schedule on every run.
+      # The main tag, since latest is no longer published.
       - name: Start dummy-wca
         run: |
           docker run -d --name dummy-wca -p 3000:3000 \
@@ -80,7 +76,7 @@ jobs:
             -e GENERATED_COMPETITORS=20 \
             -e GENERATED_EVENTS=pyram:1,333:1 \
             -e GENERATED_SEED=1 \
-            dummy-wca
+            maxidragon/dummy-wca:main
           for i in $(seq 30); do curl -fs localhost:3000/dummy/generated >/dev/null && exit 0; sleep 1; done
           docker logs dummy-wca; exit 1
 

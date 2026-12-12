@@ -20,7 +20,7 @@ appId: com.maxidragon.scrambles.viewer
     visible: 0/7 PDFs loaded
     timeout: 20000
 - assertVisible: Pyraminx Round 1 Set A
-- assertVisible: Next: Load ZIP
+- assertVisible: "Next: Load ZIP"
 
 # Load the ZIP through Android's file picker
 - tapOn: Load ZIP

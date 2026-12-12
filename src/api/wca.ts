@@ -1,6 +1,11 @@
 import { Competition, WCIF } from '../types/wcif';
 
-const WCA_API = 'https://www.worldcubeassociation.org/api/v0';
+let WCA_API = 'https://www.worldcubeassociation.org/api/v0';
+
+/** Points the client at another WCA server, e.g. dummy-wca in the e2e tests. */
+export function setWcaOrigin(origin: string): void {
+  WCA_API = `${origin.replace(/\/+$/, '')}/api/v0`;
+}
 
 export async function searchCompetitions(query: string): Promise<Competition[]> {
   const url = `${WCA_API}/competitions?q=${encodeURIComponent(query)}&sort=-start_date&per_page=20`;

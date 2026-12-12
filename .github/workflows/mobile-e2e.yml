@@ -4,8 +4,8 @@ name: Mobile e2e
 # Android emulator. Unlike mobile-ci.yml this compiles the native code, so it also
 # catches a native module that no longer builds or crashes at runtime.
 #
-# The flows read the live WCA API, so a WCA outage fails this job without any
-# change here.
+# The app talks to dummy-wca (github.com/maxidragon/dummy-wca), not the real WCA: it
+# generates the competition the flows pick, the same on every run.
 on:
   pull_request:
     paths: &paths
@@ -55,10 +55,34 @@ jobs:
       # Only the emulator's ABI, to keep the build short. Release signing in the
       # generated project uses the debug keystore, so no secrets are needed.
       - name: Build release APK
+        env:
+          # The emulator reaches the runner's localhost at 10.0.2.2
+          EXPO_PUBLIC_WCA_URL: http://10.0.2.2:3000
+          E2E_ALLOW_HTTP: '1'
         run: |
           npx expo prebuild --platform android --no-install
           cd android
           ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+
+      # TODO before merge: drop the build and use maxidragon/dummy-wca:main once
+      # maxidragon/dummy-wca#26 (public competition search) is merged and published.
+      - name: Build dummy-wca
+        run: docker build -t dummy-wca "https://github.com/maxidragon/dummy-wca.git#feat/public-competition-search"
+
+      # Pinned date and seed: the same competition, people and schedule on every run.
+      - name: Start dummy-wca
+        run: |
+          docker run -d --name dummy-wca -p 3000:3000 \
+            -e GENERATED_NAME="Scrambles E2E Open" \
+            -e GENERATED_START_DATE=2026-11-14 \
+            -e GENERATED_DAYS=1 \
+            -e GENERATED_ROOMS=1 \
+            -e GENERATED_COMPETITORS=20 \
+            -e GENERATED_EVENTS=pyram:1,333:1 \
+            -e GENERATED_SEED=1 \
+            dummy-wca
+          for i in $(seq 30); do curl -fs localhost:3000/dummy/generated >/dev/null && exit 0; sleep 1; done
+          docker logs dummy-wca; exit 1
 
       - name: Build scrambles ZIP fixture
         run: .maestro/make-fixture.sh "$RUNNER_TEMP/scrambles.zip"
@@ -109,6 +133,10 @@ jobs:
             adb install android/app/build/outputs/apk/release/app-release.apk
             adb push "$RUNNER_TEMP/scrambles.zip" /sdcard/Download/scrambles.zip
             maestro test .maestro --format junit --output "$RUNNER_TEMP/maestro-report.xml" --test-output-dir "$RUNNER_TEMP/maestro-output"
+
+      - name: dummy-wca logs
+        if: failure()
+        run: docker logs dummy-wca || true
 
       - name: Upload Maestro output
         if: failure()

@@ -1,9 +1,9 @@
 # The app's main path: pick a competition from the WCA API, load its scrambles ZIP
 # through the system file picker, and unlock a set with its password.
 #
-# Needs the network (live WCA API) and the ZIP from make-fixture.sh pushed to
-# /sdcard/Download/scrambles.zip. WLSListopadII2026 is a finished competition, so its
-# schedule no longer changes: 9 sets, Pyraminx Round 1 Set A first.
+# Needs an APK built against dummy-wca, generating the competition mobile-e2e.yml
+# configures (Pyraminx and 3x3x3, one round each: 7 sets, Pyraminx Round 1 Set A
+# first), and the ZIP from make-fixture.sh pushed to /sdcard/Download/scrambles.zip.
 appId: com.maxidragon.scrambles.viewer
 ---
 - clearState
@@ -11,13 +11,13 @@ appId: com.maxidragon.scrambles.viewer
 
 # Pick the competition
 - tapOn: Search competitions…
-- inputText: WLSListopadII2026
+- inputText: Scrambles E2E
 - extendedWaitUntil:
-    visible: WLS Listopad II 2026
+    visible: Scrambles E2E Open 2026
     timeout: 20000
-- tapOn: WLS Listopad II 2026
+- tapOn: Scrambles E2E Open 2026
 - extendedWaitUntil:
-    visible: 0/9 PDFs loaded
+    visible: 0/7 PDFs loaded
     timeout: 20000
 - assertVisible: Pyraminx Round 1 Set A
 - assertVisible: Next: Load ZIP
@@ -35,7 +35,7 @@ appId: com.maxidragon.scrambles.viewer
     visible: Matched 1 of 2 PDFs to the schedule.
     timeout: 20000
 - tapOn: OK
-- assertVisible: 1/9 PDFs loaded
+- assertVisible: 1/7 PDFs loaded
 
 # A wrong password is refused, the right one opens the PDF
 - tapOn: Pyraminx Round 1 Set A

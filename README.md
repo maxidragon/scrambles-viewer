@@ -85,6 +85,24 @@ npm run ios
 The PDF viewer relies on native modules, so it does not run in Expo Go — use a
 development build or one of the APKs below.
 
+### Tests
+
+`npm run typecheck` checks the TypeScript. The end-to-end tests are
+[Maestro](https://maestro.dev) flows in `.maestro/`, run by `mobile-e2e.yml` on an Android
+emulator against [dummy-wca](https://github.com/maxidragon/dummy-wca) instead of the real
+WCA. To run them locally, with an emulator running and Maestro installed:
+
+```bash
+docker run -d -p 3000:3000 -e GENERATED_NAME="Scrambles E2E Open" \
+  -e GENERATED_START_DATE=2026-11-14 -e GENERATED_DAYS=1 -e GENERATED_ROOMS=1 \
+  -e GENERATED_COMPETITORS=20 -e GENERATED_EVENTS=pyram:1,333:1 maxidragon/dummy-wca:main
+EXPO_PUBLIC_WCA_URL=http://10.0.2.2:3000 E2E_ALLOW_HTTP=1 npx expo run:android --variant release
+.maestro/make-fixture.sh /tmp/scrambles.zip && adb push /tmp/scrambles.zip /sdcard/Download/
+maestro test .maestro
+```
+
+`mobile-e2e.yml` holds the exact settings; keep the two in step.
+
 ### Building
 
 Preview APK (EAS cloud build, `preview` profile in `eas.json`):
@@ -160,6 +178,7 @@ docs/
   release-apk.yml         Android APK and Google Play closed testing on v* releases
   play-submit.yml         Google Play submit, manually dispatched (fallback)
   mobile-ci.yml           mobile typecheck and Android bundle on PRs
+  mobile-e2e.yml          mobile Maestro flows on an Android emulator, against dummy-wca
   desktop-ci.yml          desktop lint, typecheck, tests and cargo check on PRs
   desktop-release.yml     desktop installers and AUR package on desktop-v* releases
 ```

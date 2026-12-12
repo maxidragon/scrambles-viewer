@@ -1,0 +1,47 @@
+name: Mobile checks
+
+# Typecheck and a Metro bundle of the Expo app at the root. The bundle step catches
+# what tsc can't: an import Metro can't resolve, a broken asset path, a bad app config.
+# Native builds run only on release (release-apk.yml), on EAS.
+#
+# expo-doctor and `expo install --check` are left out on purpose: they go red
+# whenever Expo ships a new patch, with no change in this repo.
+on:
+  pull_request:
+    paths-ignore:
+      - 'desktop/**'
+      - 'docs/**'
+      - '**/*.md'
+      - '.github/workflows/desktop-*.yml'
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'desktop/**'
+      - 'docs/**'
+      - '**/*.md'
+      - '.github/workflows/desktop-*.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+
+      - name: Bundle for Android
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/expo-export"

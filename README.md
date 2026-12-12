@@ -159,6 +159,7 @@ docs/
 .github/workflows/
   release-apk.yml         Android APK and Google Play closed testing on v* releases
   play-submit.yml         Google Play submit, manually dispatched (fallback)
+  mobile-ci.yml           mobile typecheck and Android bundle on PRs
   desktop-ci.yml          desktop lint, typecheck, tests and cargo check on PRs
   desktop-release.yml     desktop installers and AUR package on desktop-v* releases
 ```

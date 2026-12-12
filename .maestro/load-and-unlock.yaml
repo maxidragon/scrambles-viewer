@@ -1,0 +1,57 @@
+# The app's main path: pick a competition from the WCA API, load its scrambles ZIP
+# through the system file picker, and unlock a set with its password.
+#
+# Needs an APK built against dummy-wca, generating the competition mobile-e2e.yml
+# configures (Pyraminx and 3x3x3, one round each: 7 sets, Pyraminx Round 1 Set A
+# first), and the ZIP from make-fixture.sh pushed to /sdcard/Download/scrambles.zip.
+appId: com.maxidragon.scrambles.viewer
+---
+- clearState
+- launchApp
+
+# Pick the competition
+- tapOn: Search competitions…
+- inputText: Scrambles E2E
+- extendedWaitUntil:
+    visible: Scrambles E2E Open 2026
+    timeout: 20000
+- tapOn: Scrambles E2E Open 2026
+- extendedWaitUntil:
+    visible: 0/7 PDFs loaded
+    timeout: 20000
+- assertVisible: Pyraminx Round 1 Set A
+- assertVisible: "Next: Load ZIP"
+
+# Load the ZIP through Android's file picker
+- tapOn: Load ZIP
+- runFlow:
+    when:
+      notVisible: scrambles.zip
+    commands:
+      - tapOn: Show roots
+      - tapOn: Downloads
+- tapOn: scrambles.zip
+- extendedWaitUntil:
+    visible: Matched 1 of 2 PDFs to the schedule.
+    timeout: 20000
+- tapOn: OK
+- assertVisible: 1/7 PDFs loaded
+
+# A wrong password is refused, the right one opens the PDF
+- tapOn: Pyraminx Round 1 Set A
+- extendedWaitUntil:
+    visible: PDF Password
+    timeout: 10000
+- tapOn: Password
+- inputText: not-it
+- tapOn: Unlock
+- extendedWaitUntil:
+    visible: Incorrect password — try again
+    timeout: 10000
+- eraseText: 20
+- inputText: set-a-passcode
+- tapOn: Unlock
+- extendedWaitUntil:
+    notVisible: PDF Password
+    timeout: 10000
+- assertNotVisible: Incorrect password — try again

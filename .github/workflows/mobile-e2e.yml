@@ -1,0 +1,145 @@
+name: Mobile e2e
+
+# Builds a release APK of the Expo app and runs the Maestro flows in .maestro/ on an
+# Android emulator. Unlike mobile-ci.yml this compiles the native code, so it also
+# catches a native module that no longer builds or crashes at runtime.
+#
+# The app talks to dummy-wca (github.com/maxidragon/dummy-wca), not the real WCA: it
+# generates the competition the flows pick, the same on every run.
+on:
+  pull_request:
+    paths: &paths
+      - '**'
+      - '!desktop/**'
+      - 'desktop/tests/fixtures/**' # make-fixture.sh packs PDFs from here
+      - '!docs/**'
+      - '!**/*.md'
+      - '!.github/workflows/desktop-*.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAESTRO_VERSION: 2.13.0
+  API_LEVEL: 34
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      # Only the emulator's ABI, to keep the build short. Release signing in the
+      # generated project uses the debug keystore, so no secrets are needed.
+      - name: Build release APK
+        env:
+          # The emulator reaches the runner's localhost at 10.0.2.2
+          EXPO_PUBLIC_WCA_URL: http://10.0.2.2:3000
+          E2E_ALLOW_HTTP: '1'
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+
+      # Pinned date and seed: the same competition, people and schedule on every run.
+      # The main tag, since latest is no longer published.
+      - name: Start dummy-wca
+        run: |
+          docker run -d --name dummy-wca -p 3000:3000 \
+            -e GENERATED_NAME="Scrambles E2E Open" \
+            -e GENERATED_START_DATE=2026-11-14 \
+            -e GENERATED_DAYS=1 \
+            -e GENERATED_ROOMS=1 \
+            -e GENERATED_COMPETITORS=20 \
+            -e GENERATED_EVENTS=pyram:1,333:1 \
+            -e GENERATED_SEED=1 \
+            maxidragon/dummy-wca:main
+          for i in $(seq 30); do curl -fs localhost:3000/dummy/generated >/dev/null && exit 0; sleep 1; done
+          docker logs dummy-wca; exit 1
+
+      - name: Build scrambles ZIP fixture
+        run: .maestro/make-fixture.sh "$RUNNER_TEMP/scrambles.zip"
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache AVD
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ env.API_LEVEL }}
+
+      - name: Create AVD snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: echo "AVD snapshot created"
+
+      - name: Run Maestro flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          # The runner action runs each line of the script on its own
+          script: |
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            adb push "$RUNNER_TEMP/scrambles.zip" /sdcard/Download/scrambles.zip
+            maestro test .maestro --format junit --output "$RUNNER_TEMP/maestro-report.xml" --test-output-dir "$RUNNER_TEMP/maestro-output"
+
+      - name: dummy-wca logs
+        if: failure()
+        run: docker logs dummy-wca || true
+
+      - name: Upload Maestro output
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-output
+          path: |
+            ${{ runner.temp }}/maestro-report.xml
+            ${{ runner.temp }}/maestro-output
+          if-no-files-found: ignore

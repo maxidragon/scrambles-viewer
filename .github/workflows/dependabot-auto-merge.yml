@@ -14,10 +14,9 @@ name: Dependabot auto-merge
 # been seen carrying a package still inside its cooldown.
 #
 # desktop-ci.yml checks desktop/; mobile-ci.yml typechecks and bundles the Expo
-# app at the root. A PR no check ran on is left for a human rather than merged
-# untested. The mobile check stops at a JS bundle: it does not compile native
-# code, so a minor bump of a native module can merge and break only the next
-# EAS build.
+# app at the root, and mobile-e2e.yml builds its APK and runs the Maestro flows
+# on an emulator, so a native module that no longer builds or starts fails a
+# check. A PR no check ran on is left for a human rather than merged untested.
 #
 # No release is started after the merge: the APK, Google Play and desktop
 # bundles are built only when a release is published, by hand.

@@ -1,0 +1,11 @@
+# The About screen opens from the header and goes back.
+appId: com.maxidragon.scrambles.viewer
+---
+- clearState
+- launchApp
+- assertVisible: How it works
+- tapOn: About Scrambles Viewer
+- assertVisible: Like the app?
+- assertVisible: Rate on Google Play
+- back
+- assertVisible: How it works

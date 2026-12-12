@@ -74,10 +74,11 @@ jobs:
           # Dependabot writes what it updated into the commit message:
           #   - dependency-name: vite
           #     dependency-version: 6.4.4
+          # Scoped names come quoted ("@types/node"), so quotes are stripped.
           msg=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA" --jq .commit.message)
           deps=$(printf '%s\n' "$msg" | awk '
             /^- dependency-name:/ { name = $3 }
-            /^  dependency-version:/ { print name, $2 }')
+            /^  dependency-version:/ { print name, $2 }' | tr -d "\"'")
 
           case "$HEAD_REF" in
             dependabot/npm_and_yarn/*) ecosystem=npm ;;

@@ -108,6 +108,10 @@ updates:
         update-types: ['version-update:semver-minor']
       - dependency-name: '@tauri-apps/plugin-*'
         update-types: ['version-update:semver-minor']
+      # The types describe the Node runtime, and CI and the release workflows
+      # run Node 24. A types major moves with the node-version bump, by hand.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   # The Tauri desktop app's Rust side. No dev-dependencies, so one group.
   - package-ecosystem: cargo

@@ -1,5 +1,5 @@
 import type { ScrambleSet } from "@shared/types/wcif";
-import type { RoundGroup } from "../store/sets";
+import type { RoundGroup } from "@shared/utils/rounds";
 
 interface Props {
   sets: ScrambleSet[];

@@ -14,7 +14,8 @@ import { useCompetition } from '../store/CompetitionContext';
 import { pickAndExtractZip, clearPdfs } from '../utils/zipHandler';
 import { fetchWCIF } from '../api/wca';
 import { ScrambleSet } from '../types/wcif';
-import { getVenueTimezone, formatTime, formatDay, getDayKey } from '../utils/schedule';
+import { getVenueTimezone } from '../utils/schedule';
+import { groupSetsByRound } from '../utils/rounds';
 import { RootStackParamList } from '../navigation';
 import { CompetitionSearch } from '../components/CompetitionSearch';
 
@@ -120,39 +121,13 @@ export function HomeScreen() {
     );
   }
 
-  // Group sets by activityCode for section display
-  interface Section {
-    title: string;
-    time: string;
-    /** Set on the first round of each competition day, so its header carries the date. */
-    day?: string;
-    data: (ScrambleSet & { globalIndex: number })[];
-  }
-
-  const sections: Section[] = [];
-  if (sets.length > 0) {
-    let currentCode = '';
-    let currentDayKey = '';
-    let currentSection: Section | null = null;
-
-    sets.forEach((set, idx) => {
-      if (set.activityCode !== currentCode) {
-        currentCode = set.activityCode;
-        const roundName = set.name.replace(/ Set [A-Z](?: Attempt \d+)?$/, '');
-        const dayKey = getDayKey(set.startTime, timezone);
-        const isNewDay = dayKey !== currentDayKey;
-        currentDayKey = dayKey;
-        currentSection = {
-          title: roundName,
-          time: formatTime(set.startTime, timezone),
-          day: isNewDay ? formatDay(set.startTime, timezone) : undefined,
-          data: [],
-        };
-        sections.push(currentSection);
-      }
-      currentSection!.data.push({ ...set, globalIndex: idx });
-    });
-  }
+  // One section per round, with the day heading on each day's first round
+  const sections = groupSetsByRound(sets, timezone).map(group => ({
+    title: group.title,
+    time: group.time,
+    day: group.day,
+    data: group.setIndexes.map(globalIndex => ({ ...sets[globalIndex], globalIndex })),
+  }));
 
   const loadedCount = sets.filter(s => s.pdfPath).length;
 

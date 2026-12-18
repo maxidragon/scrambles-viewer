@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { useRoute, RouteProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { PanGestureHandler, State } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Pdf from 'react-native-pdf';
 import { useCompetition } from '../store/CompetitionContext';
 import { PasswordModal } from '../components/PasswordModal';
@@ -184,14 +184,19 @@ export function ViewerScreen() {
   // Only a leftward drag moves on to the next set. Going back is deliberately
   // button-only: a stray rightward drag used to step back a set, which closed
   // the set being scrambled and started its lock timer.
-  const handleSwipe = useCallback(
-    ({ nativeEvent }: { nativeEvent: { state: number; translationX: number; velocityX: number } }) => {
-      if (nativeEvent.state !== State.END) return;
-      const { translationX, velocityX } = nativeEvent;
+  // Without react-native-reanimated installed, gesture callbacks run on the JS
+  // thread, so goToNext can be called directly. onDeactivate fires only after
+  // the pan activated, and `canceled` marks a pan that was interrupted rather
+  // than released.
+  const swipeGesture = usePanGesture({
+    enabled: pdfScale <= ZOOMED_IN_ABOVE,
+    activeOffsetX: -30,
+    failOffsetY: [-25, 25],
+    onDeactivate: ({ canceled, translationX, velocityX }) => {
+      if (canceled) return;
       if (translationX < -60 && velocityX < -200) goToNext();
     },
-    [goToNext],
-  );
+  });
 
   // The arrows fire on release, and only when the finger barely moved. Without
   // this a vertical scroll that starts on an arrow still ends in a press,
@@ -285,12 +290,7 @@ export function ViewerScreen() {
         </View>
       )}
 
-      <PanGestureHandler
-        onHandlerStateChange={handleSwipe}
-        enabled={pdfScale <= ZOOMED_IN_ABOVE}
-        activeOffsetX={-30}
-        failOffsetY={[-25, 25]}
-      >
+      <GestureDetector gesture={swipeGesture}>
         <View style={styles.pdfContainer}>
           <Animated.View style={[styles.slideContent, { transform: [{ translateX: slideAnim }] }]}>
             {!currentSet.pdfPath ? (
@@ -365,7 +365,7 @@ export function ViewerScreen() {
             )}
           </Animated.View>
         </View>
-      </PanGestureHandler>
+      </GestureDetector>
 
       {/* Portrait bottom bar */}
       {!isLandscape && (

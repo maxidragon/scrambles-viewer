@@ -61,6 +61,10 @@ The desktop builds are not code-signed, so macOS and Windows warn on first launc
   the PDF opens zoomed in so scrambles are readable at arm's length. On desktop: arrow
   keys between sets, keyboard zoom, fullscreen, drag-and-drop of the ZIP, and **Lock
   all** to drop every passcode at once.
+- **Split screen** — show two scramble sets at once, each pane with its own Prev/Next,
+  passcode and zoom, so two scramblers can share one screen. Splitting opens the round
+  that runs at the same time, if there is one. Always available on desktop; on mobile,
+  on tablets only — side by side in landscape, stacked in portrait.
 - **Offline after import** — the WCIF, the set list, and the extracted PDFs are stored
   locally, so the app works without a connection once the ZIP is loaded. `Sync` refetches
   the WCIF when the schedule changes.

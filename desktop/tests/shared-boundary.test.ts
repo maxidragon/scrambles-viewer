@@ -12,6 +12,7 @@ const SHARED_MODULES = [
   "utils/eventNames.ts",
   "utils/setLock.ts",
   "utils/visibleSets.ts",
+  "utils/rounds.ts",
 ];
 
 const NATIVE_ONLY = /^(react-native|expo|@react-native|@expo)(\/|$|-)/;

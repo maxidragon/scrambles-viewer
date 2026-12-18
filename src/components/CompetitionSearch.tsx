@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Alert,
   BackHandler,
+  type TextInputInstance,
 } from 'react-native';
 import { searchCompetitions, fetchWCIF } from '../api/wca';
 import { useCompetition } from '../store/CompetitionContext';
@@ -28,7 +29,7 @@ interface Props {
 /** A search field with the WCA competition results listed right under it. */
 export function CompetitionSearch({ autoFocus = false, idleContent, onCancel, onPicked }: Props) {
   const { setCompetition } = useCompetition();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(autoFocus);

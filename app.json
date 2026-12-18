@@ -37,12 +37,8 @@
         "expo-build-properties",
         {
           "android": {
-            "newArchEnabled": false,
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
-          },
-          "ios": {
-            "newArchEnabled": false
           }
         }
       ],

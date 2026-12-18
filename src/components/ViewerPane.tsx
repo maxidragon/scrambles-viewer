@@ -8,6 +8,7 @@ import {
   Animated,
   useWindowDimensions,
   GestureResponderEvent,
+  LayoutChangeEvent,
 } from 'react-native';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 import Pdf from 'react-native-pdf';
@@ -25,8 +26,8 @@ const TAP_SLOP = 12;
 const ZOOMED_IN_ABOVE = 1.05;
 
 interface Props {
-  /** Index into the set list of the set this pane shows. */
-  index: number;
+  /** Index into the set list of the set this pane shows; null while waiting for a pick. */
+  index: number | null;
   /**
    * The pane moved to another set. The screen owns the index because closing the set
    * left behind (its lock timer) depends on what else is on screen.
@@ -42,6 +43,14 @@ interface Props {
   isLandscape: boolean;
   /** Shown first in the landscape bar, e.g. the screen's Back button. */
   landscapeBarStart?: ReactNode;
+  /** Shown last in the pane's top bar, e.g. Split or the pane's close button. */
+  barEnd?: ReactNode;
+  /** Makes the set name a button, e.g. to open a set picker for this pane. */
+  onPressSetName?(): void;
+  /** Split-screen: the pane the prompt and the single-pane fallback belong to. */
+  outline?: 'focused' | 'unfocused';
+  /** Any touch inside the pane. */
+  onTouch?(): void;
 }
 
 /**
@@ -49,8 +58,14 @@ interface Props {
  * the swipe and edge arrows, and the bars around it. Opening a set (the lock rules on
  * arrival) happens here; closing the set it leaves is up to the screen.
  */
-export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, landscapeBarStart }: Props) {
-  const { width } = useWindowDimensions();
+export function ViewerPane({
+  index, onIndexChange, canPrompt, isLandscape, landscapeBarStart, barEnd, onPressSetName, outline, onTouch,
+}: Props) {
+  const window = useWindowDimensions();
+  // The slide between sets moves the content by the pane's own width.
+  const [paneWidth, setPaneWidth] = useState<number | null>(null);
+  const width = paneWidth ?? window.width;
+  const handleLayout = useCallback((e: LayoutChangeEvent) => setPaneWidth(e.nativeEvent.layout.width), []);
   const {
     sets, passwords, closedAt,
     setSetPassword, markSetOpened, lockSet,
@@ -70,7 +85,7 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
   const slideAnim = useRef(new Animated.Value(0)).current;
   const isAnimating = useRef(false);
 
-  const currentSet = sets[index];
+  const currentSet = index === null ? undefined : sets[index];
   const currentPassword = currentSet ? (passwords[currentSet.name] ?? '') : '';
 
   useEffect(() => {
@@ -112,6 +127,22 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
     }
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The other pane showing the same set took its passcode: show the PDF here too. A
+  // passcode this pane saved itself is already on its way through the remount timer.
+  // Moving to another set changes the passcode too; that is the arrival's job above.
+  const passwordSeenRef = useRef({ index, password: currentPassword });
+  useEffect(() => {
+    const seen = passwordSeenRef.current;
+    passwordSeenRef.current = { index, password: currentPassword };
+    if (seen.index !== index || seen.password === currentPassword) return;
+    if (!currentPassword || !currentSet?.pdfPath || index === null) return;
+    if (pdfReadyIndex === index || remountTimer.current) return;
+    setShowPasswordModal(false);
+    setPasswordError(false);
+    setPdfKey(k => k + 1);
+    setPdfReadyIndex(index);
+  }, [index, currentPassword]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const goTo = useCallback(
     (target: number, dir: 1 | -1 = 1) => {
       if (target < 0 || target >= sets.length || isAnimating.current) return;
@@ -148,8 +179,8 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
     [sets, passwords, closedAt, slideAnim, width, onIndexChange],
   );
 
-  const goToPrev = useCallback(() => goTo(index - 1, -1), [index, goTo]);
-  const goToNext = useCallback(() => goTo(index + 1, 1), [index, goTo]);
+  const goToPrev = useCallback(() => { if (index !== null) goTo(index - 1, -1); }, [index, goTo]);
+  const goToNext = useCallback(() => { if (index !== null) goTo(index + 1, 1); }, [index, goTo]);
 
   // Only a leftward drag moves on to the next set. Going back is deliberately
   // button-only: a stray rightward drag used to step back a set, which closed
@@ -209,7 +240,45 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
     [currentSet, index, setSetPassword],
   );
 
-  if (!currentSet) return null;
+  const outlineStyle = outline === 'focused'
+    ? styles.paneFocused
+    : outline === 'unfocused' ? styles.paneUnfocused : null;
+
+  const setNameButton = (label: string, textStyle: object) => onPressSetName ? (
+    <TouchableOpacity
+      style={styles.setNameButton}
+      onPress={onPressSetName}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, change set`}
+    >
+      <Text style={textStyle} numberOfLines={1}>{label} ▾</Text>
+    </TouchableOpacity>
+  ) : (
+    <Text style={[textStyle, styles.setNameFill]} numberOfLines={1} adjustsFontSizeToFit={!isLandscape}>
+      {label}
+    </Text>
+  );
+
+  if (index === null || !currentSet) {
+    // A split-screen pane waiting for a set: only the picker can fill it.
+    return (
+      <View style={[styles.pane, outlineStyle]} onTouchStart={onTouch}>
+        <View style={isLandscape ? styles.landscapeBar : styles.infoBar}>
+          {landscapeBarStart}
+          {setNameButton('Pick a set', isLandscape ? styles.landscapeSetName : styles.setName)}
+          {barEnd}
+        </View>
+        <View style={styles.center}>
+          <Text style={styles.placeholderText}>No set in this pane</Text>
+          {onPressSetName && (
+            <TouchableOpacity style={styles.enterPasswordBtn} onPress={onPressSetName} accessibilityRole="button">
+              <Text style={styles.enterPasswordBtnText}>Pick a set</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   const openPasswordModal = () => {
     if (remountTimer.current) clearTimeout(remountTimer.current);
@@ -220,39 +289,41 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
   };
 
   return (
-    <View style={styles.pane}>
+    <View style={[styles.pane, outlineStyle]} onTouchStart={onTouch}>
       {/* Landscape compact bar */}
       {isLandscape && (
         <View style={styles.landscapeBar}>
           {landscapeBarStart}
-          <Text style={styles.landscapeSetName} numberOfLines={1}>{currentSet.name}</Text>
+          {setNameButton(currentSet.name, styles.landscapeSetName)}
           <Text style={styles.landscapeCounter}>{index + 1}/{sets.length}</Text>
           <TouchableOpacity style={styles.lockBtn} onPress={openPasswordModal}>
             <Text style={styles.lockIcon}>{currentPassword ? '🔑' : '🔒'}</Text>
           </TouchableOpacity>
+          {barEnd}
         </View>
       )}
 
       {/* Portrait info bar */}
       {!isLandscape && (
         <View style={styles.infoBar}>
-          <Text style={styles.setName} numberOfLines={1} adjustsFontSizeToFit>
-            {currentSet.name}
-          </Text>
+          {setNameButton(currentSet.name, styles.setName)}
           {pageCount > 0 && <Text style={styles.pageCount}>{pageCount}p</Text>}
           <TouchableOpacity style={styles.lockBtn} onPress={openPasswordModal}>
             <Text style={styles.lockIcon}>{currentPassword ? '🔑' : '🔒'}</Text>
           </TouchableOpacity>
+          {barEnd}
         </View>
       )}
 
+      {/* One finger only: a pinch-zoom must never turn into a swipe to the next set. */}
       <PanGestureHandler
         onHandlerStateChange={handleSwipe}
         enabled={pdfScale <= ZOOMED_IN_ABOVE}
         activeOffsetX={-30}
         failOffsetY={[-25, 25]}
+        maxPointers={1}
       >
-        <View style={styles.pdfContainer}>
+        <View style={styles.pdfContainer} onLayout={handleLayout}>
           <Animated.View style={[styles.slideContent, { transform: [{ translateX: slideAnim }] }]}>
             {!currentSet.pdfPath ? (
               <View style={styles.center}>
@@ -367,6 +438,8 @@ export function ViewerPane({ index, onIndexChange, canPrompt, isLandscape, lands
 
 const styles = StyleSheet.create({
   pane: { flex: 1 },
+  paneFocused: { borderWidth: 2, borderColor: '#4c8dff' },
+  paneUnfocused: { borderWidth: 2, borderColor: 'transparent' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   errorText: { color: '#fff', fontSize: 16, fontWeight: '600', textAlign: 'center', marginBottom: 8 },
   errorHint: { color: '#aaa', fontSize: 13, textAlign: 'center', lineHeight: 20 },
@@ -388,7 +461,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 10,
   },
-  landscapeSetName: { flex: 1, color: '#fff', fontSize: 13, fontWeight: '600' },
+  landscapeSetName: { color: '#fff', fontSize: 13, fontWeight: '600' },
   landscapeCounter: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
 
   infoBar: {
@@ -399,7 +472,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
   },
-  setName: { flex: 1, color: '#fff', fontSize: 14, fontWeight: '600' },
+  setName: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  setNameFill: { flex: 1 },
+  setNameButton: { flex: 1 },
   pageCount: { color: 'rgba(255,255,255,0.6)', fontSize: 12 },
   lockBtn: { padding: 4 },
   lockIcon: { fontSize: 16 },

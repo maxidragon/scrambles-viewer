@@ -89,6 +89,9 @@ npm run ios
 The PDF viewer relies on native modules, so it does not run in Expo Go — use a
 development build or one of the APKs below.
 
+`npm install` also applies the fixes in `patches/` to the installed packages. If your npm
+config sets `ignore-scripts`, run `npm run postinstall` yourself before building.
+
 ### Tests
 
 `npm run typecheck` checks the TypeScript. The end-to-end tests are

@@ -1,0 +1,57 @@
+diff --git a/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfView.java b/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfView.java
+index e9a1d16..e0c3f3e 100644
+--- a/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfView.java
++++ b/node_modules/react-native-pdf/android/src/main/java/org/wonday/pdf/PdfView.java
+@@ -94,6 +94,10 @@ public class PdfView extends PDFView implements OnPageChangeListener,OnLoadCompl
+     private int oldW = 0;
+     private int oldH = 0;
+ 
++    // Distance from the document's top to the view's top, in page widths. Kept across resizes.
++    private float topOffset = 0;
++    private boolean resizing = false;
++
+     public PdfView(Context context, AttributeSet set){
+         super(context, set);
+         ConfigKt.setPdfiumConfig(new Config(new DefaultLogger(), AlreadyClosedBehavior.IGNORE));
+@@ -142,9 +146,30 @@ public class PdfView extends PDFView implements OnPageChangeListener,OnLoadCompl
+     @Override
+     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+         if ((w > 0 && h > 0) || this.oldW > 0 || this.oldH > 0) {
++            float oldPageWidth = getPageSize(0).getWidth();
++            this.resizing = true;
+             super.onSizeChanged(w, h, this.oldW, this.oldH);
+             this.oldW = w;
+             this.oldH = h;
++            keepViewportOnResize(oldPageWidth);
++            this.resizing = false;
++        }
++    }
++
++    // The base class keeps the centre of the view in place when the size changes, so the line
++    // at the top moves. Put the top back instead. topOffset is only updated by scrolling, not
++    // by a resize: a rotation passes through a short-lived size that can fit the whole
++    // document, which would otherwise lose the position.
++    private void keepViewportOnResize(float oldPageWidth) {
++        float pageWidth = getPageSize(0).getWidth();
++        if (oldPageWidth <= 0 || pageWidth <= 0) return;
++
++        // onLayerDrawn reports the scale relative to this width.
++        this.originalWidth *= pageWidth / oldPageWidth;
++
++        if (!this.horizontal) {
++            moveTo(getCurrentXOffset(), -this.topOffset * pageWidth);
++            loadPages();
+         }
+     }
+ 
+@@ -215,6 +240,10 @@ public class PdfView extends PDFView implements OnPageChangeListener,OnLoadCompl
+         Constants.Pinch.MINIMUM_ZOOM = this.minScale;
+         Constants.Pinch.MAXIMUM_ZOOM = this.maxScale;
+ 
++        float pageWidth = getPageSize(0).getWidth();
++        if (!this.resizing && pageWidth > 0) {
++            this.topOffset = -getCurrentYOffset() / pageWidth;
++        }
+     }
+ 
+     @Override

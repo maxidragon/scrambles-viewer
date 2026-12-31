@@ -11,7 +11,12 @@ name: Dependabot auto-merge
 # Before merging, the release-age gate reads the publish date of every version
 # the PR brings in and leaves the PR for a human if any is younger than 7 days.
 # The Dependabot cooldown should already hold them back, but a grouped PR has
-# been seen carrying a package still inside its cooldown.
+# been seen carrying a package still inside its cooldown. Security updates skip
+# the cooldown altogether, so they usually arrive too young.
+#
+# Nothing happens on a PR the day its versions turn 7 days old, so a daily job
+# re-runs this workflow's last run on every open Dependabot PR. The re-run goes
+# through all the same gates.
 #
 # desktop-ci.yml checks desktop/; mobile-ci.yml typechecks and bundles the Expo
 # app at the root, and mobile-e2e.yml builds its APK and runs the Maestro flows
@@ -24,6 +29,9 @@ name: Dependabot auto-merge
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
 
 permissions: {}
 
@@ -33,6 +41,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  recheck:
+    name: Re-check open PRs
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - name: Re-run the auto-merge check on each open Dependabot PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          prs=$(gh pr list --app dependabot --state open --limit 100 \
+            --json number,headRefOid --jq '.[] | "\(.number) \(.headRefOid)"')
+
+          while read -r pr sha; do
+            [ -n "$pr" ] || continue
+            # The run for the current head only. A re-run keeps the original
+            # actor, so a branch a person pushed to is still skipped
+            run=$(gh run list --workflow dependabot-auto-merge.yml --event pull_request \
+              --commit "$sha" --limit 1 --json databaseId,status \
+              --jq '.[] | select(.status == "completed") | .databaseId')
+            if [ -z "$run" ]; then
+              echo "::notice::#$pr has no finished run to repeat, skipping"
+            elif gh run rerun "$run"; then
+              echo "Re-running the check on #$pr"
+            else
+              # GitHub refuses to re-run anything older than 30 days
+              echo "::warning::Could not re-run the check on #$pr, merge it by hand or comment @dependabot recreate"
+            fi
+          done <<< "$prs"
+
   auto_merge:
     name: Auto-merge
     # github.actor, not only the PR author: if a person pushes to a Dependabot

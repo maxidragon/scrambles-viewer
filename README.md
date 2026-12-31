@@ -8,6 +8,13 @@ An app for opening scramble PDFs at WCA competitions, on a phone, tablet or comp
 It lists the sets in schedule order and works offline once you've loaded the
 competition and its TNoodle ZIP.
 
+<p align="center">
+  <img src="assets/play-store-screenshots/out/1.png" alt="Scramble sets listed in schedule order" width="24%">
+  <img src="assets/play-store-screenshots/out/2.png" alt="Searching for a competition" width="24%">
+  <img src="assets/play-store-screenshots/out/3.png" alt="Entering the password for a scramble set" width="24%">
+  <img src="assets/play-store-screenshots/out/4.png" alt="An unlocked 3x3x3 scramble set" width="24%">
+</p>
+
 ## Download
 
 - **Android:** [Google Play](https://play.google.com/store/apps/details?id=com.maxidragon.scrambles.viewer)

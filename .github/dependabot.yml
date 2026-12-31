@@ -112,6 +112,11 @@ updates:
       # run Node 24. A types major moves with the node-version bump, by hand.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint still needs TypeScript 6 installed as `typescript`, so
+      # `npm ci` fails on a major. Drop this once it runs on TypeScript 7 alone:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/13496
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   # The Tauri desktop app's Rust side. No dev-dependencies, so one group.
   - package-ecosystem: cargo

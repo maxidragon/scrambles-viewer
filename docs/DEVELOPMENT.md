@@ -9,9 +9,7 @@ CI uses Node.js 24.
 
 ```bash
 npm install
-npm start        # then press a for Android or i for iOS
-npm run android  # or build and run directly
-npm run ios
+npx expo run:android  # or: npx expo run:ios
 ```
 
 The native PDF viewer doesn't run in Expo Go, so you need a development build.

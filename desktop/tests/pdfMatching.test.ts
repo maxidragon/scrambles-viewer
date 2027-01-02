@@ -13,6 +13,7 @@ const sets: ScrambleSet[] = [
   set("333mbf-r1", "A", 1),
   set("333mbf-r1", "A", 2),
   set("333fm-r1", "A", 1),
+  set("fto-r1", "A"),
 ];
 
 describe("matchSet", () => {
@@ -30,6 +31,10 @@ describe("matchSet", () => {
 
   it("uses the TNoodle spelling of Multi-Blind and the attempt number", () => {
     expect(matchSet("3x3x3 Multiple Blindfolded Round 1 Scramble Set A Attempt 2.pdf", sets)).toBe(4);
+  });
+
+  it("matches the TNoodle filename of FTO", () => {
+    expect(matchSet("Test Open 2027 - Face Turning Octahedron Round 1 Scramble Set A.pdf", sets)).toBe(6);
   });
 
   it("treats a file without an attempt as attempt 1 for attempt-based events", () => {
